@@ -1,64 +1,190 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>One Stop Find Internship | Your next big thing starts here</title>
-<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/components.css"><link rel="stylesheet" href="css/responsive.css">
-</head><body data-page="home">
-<a class="skip" href="#main">Skip to content</a>
-<header id="site-nav"></header>
-<main id="main">
-  <div class="hero-wrap"><section class="container hero">
-    <div>
-      <h1>Find an internship that fits your degree.</h1>
-      <p class="hero-lead">Browse paid and unpaid internships from many companies in one place, apply with one form, and follow every application until you hear back.</p>
-      <form class="searchbar" action="internships.html" method="get" role="search">
-        <div><label for="s-q">Keyword</label><input id="s-q" name="q" placeholder="Designer, Python, writing"></div>
-        <div><label for="s-loc">Location</label><input id="s-loc" name="loc" placeholder="Dhaka or Remote"></div>
-        <div><label for="s-cat">Category</label><select id="s-cat" name="cat"><option value="">Any</option><option>Design</option><option>Engineering</option><option>Marketing</option><option>Data</option><option>Business</option><option>Writing</option></select></div>
-        <button class="btn btn-primary" type="submit">Search</button>
-      </form>
-      <p class="hero-meta" id="hero-meta">Loading open internships...</p>
-      <div class="cats" id="cats" aria-label="Browse by category"></div>
-    </div>
-    <div class="tracker" role="img" aria-label="Example: an application moves from Applied to Under review to Shortlisted, with Interview and Selected still to come">
-      <div class="tracker-head"><span class="mark" style="background:#2f5d3a" aria-hidden="true">GL</span><div><b>Frontend Developer Intern</b><span>Greenbyte Labs, Remote</span></div></div>
-      <ol class="steps" aria-hidden="true">
-        <li class="done"><span>Applied</span><time>2 Nov</time></li>
-        <li class="done"><span>Under review</span><time>4 Nov</time></li>
-        <li class="now"><b>Shortlisted</b><time>6 Nov</time></li>
-        <li><span>Interview</span></li>
-        <li><span>Selected</span></li>
-      </ol>
-      <p class="tracker-note">Example only. You see the same status the company sets, so you never have to wait for an email to know where you stand.</p>
-    </div>
-  </section></div>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover internships, apply with confidence, and track every application in one place.">
+  <title>One Stop Find Internship | Your next opportunity starts here</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <!-- Homepage-only styles: other pages remain unchanged. -->
+  <link rel="stylesheet" href="css/home-redesign.css">
+</head>
+<body class="home-page" data-page="home">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="site-nav"></header>
 
-  <section class="section container" aria-labelledby="feat-h">
-    <div class="section-head"><h2 id="feat-h">Closing soon</h2><a class="btn btn-ghost btn-sm" href="internships.html">See all internships</a></div>
-    <div id="featured" class="grid grid-auto"></div>
-  </section>
+  <main id="main">
+    <section class="home-hero">
+      <div class="container home-hero-grid">
+        <div class="home-hero-copy">
+          <span class="home-eyebrow"><span class="home-eyebrow-dot"></span> YOUR CAREER STARTS HERE</span>
+          <h1>Make your next move <span>count.</span></h1>
+          <p class="home-hero-lead">
+            Find internships that match your skills, connect with companies,
+            and keep every application moving — all in one place.
+          </p>
 
-  <section id="how" class="section band"><div class="container">
-    <h2>How it works</h2>
-    <ol class="how">
-      <li><h3>Search</h3><p>Filter by skill, location, work mode and pay. Every listing shows whether it is paid before you apply.</p></li>
-      <li><h3>Apply</h3><p>Fill in one short form, attach your resume, and send. The deadline and your status are always visible.</p></li>
-      <li><h3>Track</h3><p>Watch your application move from Applied to Selected, and see interview dates the moment a company sets them.</p></li>
-    </ol></div></section>
+          <!-- Keep the existing search names, action and IDs for current behavior. -->
+          <form class="home-search" action="internships.html" method="get" role="search">
+            <div class="home-search-field">
+              <label for="s-q">What are you looking for?</label>
+              <input id="s-q" name="q" type="search" placeholder="Role, skill or keyword">
+            </div>
+            <div class="home-search-field">
+              <label for="s-loc">Where?</label>
+              <input id="s-loc" name="loc" type="text" placeholder="Dhaka or Remote">
+            </div>
+            <div class="home-search-field">
+              <label for="s-cat">Category</label>
+              <select id="s-cat" name="cat">
+                <option value="">All categories</option>
+                <option>Design</option>
+                <option>Engineering</option>
+                <option>Marketing</option>
+                <option>Data</option>
+                <option>Business</option>
+                <option>Writing</option>
+              </select>
+            </div>
+            <button class="btn btn-primary home-search-button" type="submit">
+              <span>Find internships</span><span aria-hidden="true">↗</span>
+            </button>
+          </form>
 
-  <section class="section container audience">
-    <div class="panel"><h2>For students</h2>
-      <ul><li>One form and one resume for every application</li><li>Clear status on every application</li><li>Paid or unpaid shown before you apply</li><li>Save internships and come back to them</li></ul>
-      <a class="btn btn-primary" href="register.html">Create student account</a></div>
-    <div class="panel dark"><h2>For companies</h2>
-      <ul><li>Post an internship once, reach students in one place</li><li>See every applicant with university, CGPA and skills</li><li>Shortlist, schedule interviews and decide from one board</li><li>Set your own eligibility criteria</li></ul>
-      <a class="btn" href="register.html?role=company">Create company account</a></div>
-  </section>
+          <p class="home-live-meta" id="hero-meta" aria-live="polite">Loading open internships...</p>
+          <div class="home-category-area">
+            <span class="home-category-label">Popular categories</span>
+            <div class="cats home-cats" id="cats" aria-label="Browse by category"></div>
+          </div>
+        </div>
 
-  <section class="container"><div class="cta-band">
-    <div><h2>Ready to find your first internship?</h2><p>Try the demo accounts in under a minute.</p></div>
-    <a class="btn" href="login.html">Log in to the demo</a></div></section>
-</main>
-<div id="site-footer"></div>
-<script src="js/data.js"></script><script src="js/storage.js"></script><script src="js/api.js"></script><script src="js/app.js"></script>
-<script src="js/internships.js"></script><script src="js/auth.js"></script><script src="js/applications.js"></script><script src="js/messaging.js"></script><script src="js/recruiter.js"></script>
-</body></html>
+        <div class="home-hero-visual">
+          <div class="home-visual-orbit home-orbit-one"></div>
+          <div class="home-visual-orbit home-orbit-two"></div>
+          <div class="home-visual-caption"><span class="home-caption-icon">✦</span> Your next chapter begins here</div>
+
+          <!-- This existing application tracker is retained as a visual explanation. -->
+          <div class="tracker home-tracker" role="img" aria-label="Example: an application moves from Applied to Under review to Shortlisted, with Interview and Selected still to come">
+            <div class="tracker-head">
+              <span class="mark" style="background:#2f5d3a" aria-hidden="true">GL</span>
+              <div><b>Frontend Developer Intern</b><span>Greenbyte Labs · Remote</span></div>
+              <span class="home-status-pill">In progress</span>
+            </div>
+            <div class="home-progress-label"><span>Application progress</span><strong>60%</strong></div>
+            <ol class="steps" aria-hidden="true">
+              <li class="done"><span>Applied</span><time>2 Nov</time></li>
+              <li class="done"><span>Under review</span><time>4 Nov</time></li>
+              <li class="now"><b>Shortlisted</b><time>6 Nov</time></li>
+              <li><span>Interview</span></li>
+              <li><span>Selected</span></li>
+            </ol>
+            <p class="tracker-note">A clear view of every step, from application to final decision.</p>
+          </div>
+
+          <div class="home-floating-card home-floating-top">
+            <span class="home-floating-icon">✓</span>
+            <span><strong>Stay in the loop</strong><small>Track your applications</small></span>
+          </div>
+          <div class="home-floating-card home-floating-bottom">
+            <span class="home-floating-icon home-floating-icon-gold">↗</span>
+            <span><strong>New opportunities</strong><small>Discover your next role</small></span>
+          </div>
+        </div>
+      </div>
+      <div class="home-hero-bottom container">
+        <span>One platform. More possibilities.</span>
+        <span class="home-scroll-mark" aria-hidden="true">↓</span>
+      </div>
+    </section>
+
+    <section class="section container home-featured-section" aria-labelledby="feat-h">
+      <div class="section-head home-section-head">
+        <div>
+          <span class="home-kicker">FRESH OPPORTUNITIES</span>
+          <h2 id="feat-h">Internships closing soon</h2>
+          <p>Explore opportunities and take the next step in your career.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm home-view-all" href="internships.html">Explore all internships <span aria-hidden="true">↗</span></a>
+      </div>
+      <!-- Keep #featured: internships.js fills it from the existing API. -->
+      <div id="featured" class="grid grid-auto home-featured-grid"></div>
+    </section>
+
+    <section id="how" class="section home-how-section">
+      <div class="container">
+        <div class="home-centered-heading">
+          <span class="home-kicker">SIMPLE BY DESIGN</span>
+          <h2>A better way to find your start.</h2>
+          <p>From your first search to the final decision, keep everything organized.</p>
+        </div>
+        <ol class="how home-how">
+          <li><span class="home-step-label">01 / DISCOVER</span><h3>Find your fit</h3><p>Search by skills, location, work mode and category. See paid or unpaid details before you apply.</p></li>
+          <li><span class="home-step-label">02 / APPLY</span><h3>Put yourself forward</h3><p>Submit your application and resume through one simple process. No scattered forms to manage.</p></li>
+          <li><span class="home-step-label">03 / TRACK</span><h3>Know where you stand</h3><p>Follow application updates and interview dates from your personal dashboard.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section container home-audience-section">
+      <div class="home-audience-intro">
+        <span class="home-kicker">BUILT FOR BOTH SIDES</span>
+        <h2>Good opportunities start with the right connection.</h2>
+        <p>Whether you're building experience or building a team, One Stop brings the process together.</p>
+      </div>
+      <div class="audience home-audience">
+        <article class="panel home-student-panel">
+          <span class="home-panel-icon">✳</span>
+          <span class="home-panel-overline">FOR STUDENTS & INTERNS</span>
+          <h2>Your next opportunity is closer.</h2>
+          <ul>
+            <li>Apply to internships with one streamlined form</li>
+            <li>See clear status updates for every application</li>
+            <li>Know whether an internship is paid before applying</li>
+            <li>Save interesting opportunities for later</li>
+          </ul>
+          <a class="btn btn-primary" href="register.html">Create student account <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="panel dark home-company-panel">
+          <span class="home-panel-icon">⌘</span>
+          <span class="home-panel-overline">FOR COMPANIES & RECRUITERS</span>
+          <h2>Meet the people ready to grow.</h2>
+          <ul>
+            <li>Publish internship opportunities in one place</li>
+            <li>Review applicant university, CGPA and skills</li>
+            <li>Shortlist candidates and manage interview steps</li>
+            <li>Set eligibility criteria for your opportunities</li>
+          </ul>
+          <a class="btn" href="register.html?role=company">Create company account <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="container home-final-cta-wrap">
+      <div class="cta-band home-final-cta">
+        <div>
+          <span class="home-kicker home-cta-kicker">YOUR NEXT CHAPTER</span>
+          <h2>Ready to take the first step?</h2>
+          <p>Discover opportunities, apply with confidence, and keep moving forward.</p>
+        </div>
+        <a class="btn" href="internships.html">Explore internships <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <!-- Keep the existing scripts and their order: homepage API rendering and shared UI depend on them. -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/internships.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/applications.js"></script>
+  <script src="js/messaging.js"></script>
+  <script src="js/recruiter.js"></script>
+</body>
+</html>
+

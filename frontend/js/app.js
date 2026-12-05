@@ -6,10 +6,31 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const App = (() => {
   const LINKS = [
-    ['index.html','Home'], ['internships.html','Find internships'],
-    ['index.html#how','How it works'], ['register.html?role=company','For companies']
+    ['index.html', 'Home'], ['internships.html', 'Find internships'],
+    ['index.html#how', 'How it works'], ['register.html?role=company', 'For companies']
   ];
-  const logoSvg = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0b6b57"/><path d="M9 29h8v-7h7v-7h8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="15" r="3.2" fill="#e8a020"/></svg>`;
+
+  const logoSvg = `
+<svg viewBox="0 0 48 48" role="img"
+     aria-label="One Stop emblem"
+     xmlns="http://www.w3.org/2000/svg">
+  <path d="M24 2 43 9v13c0 11-8 19-19 24C13 41 5 33 5 22V9L24 2Z"
+        fill="#087c50"/>
+  <path d="m11 14 13-6 13 6-13 6-13-6Z"
+        fill="#fff"/>
+  <path d="M15 17v7c5 4 13 4 18 0v-7"
+        fill="none" stroke="#fff" stroke-width="2"
+        stroke-linejoin="round"/>
+  <path d="M24 23a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"
+        fill="#fff"/>
+  <path d="M16 36c1-5 4-7 8-7s7 2 8 7"
+        fill="none" stroke="#fff" stroke-width="2.5"
+        stroke-linecap="round"/>
+  <path d="m38 12 2-3m-2 3 3 1"
+        stroke="#d5f4df" stroke-width="1.5"
+        stroke-linecap="round"/>
+</svg>`;
+
 
   /* The logged-in user now comes from the backend login (JWT), stored with the token in 'session'. */
   const session = () => {
@@ -21,8 +42,8 @@ const App = (() => {
   function renderNav() {
     const el = document.getElementById('site-nav'); if (!el) return;
     const u = session(), here = location.pathname.split('/').pop() || 'index.html';
-    const dash = u ? { student:'student-dashboard.html', recruiter:'recruiter-dashboard.html', admin:'admin-dashboard.html' }[u.role] : null;
-    const items = LINKS.map(([h,t]) => `<li><a href="${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a></li>`).join('');
+    const dash = u ? { student: 'student-dashboard.html', recruiter: 'recruiter-dashboard.html', admin: 'admin-dashboard.html' }[u.role] : null;
+    const items = LINKS.map(([h, t]) => `<li><a href="${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a></li>`).join('');
     const n = unreadCount(u);
     const auth = u
       ? `<li class="sep" aria-hidden="true"></li><li><a href="${dash}" ${here === dash ? 'aria-current="page"' : ''}>Dashboard</a></li>
@@ -44,16 +65,18 @@ const App = (() => {
   function renderFooter() {
     const el = document.getElementById('site-footer'); if (!el) return;
     el.innerHTML = `<footer class="footer"><div class="container"><div class="footer-grid">
-      <div><div class="logo">${logoSvg}<span>One Stop<small>Find Internship</small></span></div><p style="margin-top:1rem;color:#9fb0c5">Internships from many companies in one place, with every application tracked from submission to decision.</p></div>
+      <div>
+  <div class="logo footer-brand">
+    ${logoSvg}
+    <span>
+      One Stop
+      <small>Find Internship</small>
+      <small class="brand-tagline">LEARN • APPLY • GROW</small>
+    </span>
+  </div><p style="margin-top:1rem;color:#9fb0c5">Internships from many companies in one place, with every application tracked from submission to decision.</p></div>
       <div><h4>Students</h4><ul><li><a href="internships.html">Find internships</a></li><li><a href="saved-internships.html">Saved</a></li><li><a href="applications.html">My applications</a></li></ul></div>
       <div><h4>Companies</h4><ul><li><a href="post-internship.html">Post an internship</a></li><li><a href="manage-applicants.html">Review applicants</a></li><li><a href="register.html?role=company">Create company account</a></li></ul></div></div>
-      <p class="legal">University project. All companies and people shown are fictional. Accounts, internships and applications are stored in MongoDB; messages, notifications, saved items and the admin tools are simulated in your browser. <a href="#" id="reset-demo">Reset browser demo data</a></p></div></footer>`;
-    document.getElementById('reset-demo').addEventListener('click', async e => {
-      e.preventDefault();
-      if (await confirmDialog('Reset all demo data?', 'This clears saved items, applications and messages in this browser.', 'Reset')) {
-        Store.resetDemo(); toast('Demo data reset.'); setTimeout(() => location.href = 'index.html', 600);
-      }
-    });
+      </div></footer>`;
   }
 
   function toast(msg, type = '') {
@@ -87,8 +110,8 @@ const App = (() => {
     return u;
   }
 
-  const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmtDate = d => d ? new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : '-';
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtDate = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 
   document.addEventListener('DOMContentLoaded', () => {
     Store.init(); renderNav(); renderFooter();

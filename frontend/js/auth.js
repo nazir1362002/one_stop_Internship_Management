@@ -26,12 +26,12 @@ function showServerErrors(f, err, fallbackField) {
 Pages.login = () => {
   const m = $('#main'), role0 = qs.get('role') === 'company' ? 'recruiter' : 'student';
   m.innerHTML = `<div class="auth"><div class="card"><h1 class="h1-sm">Log in</h1>
-    <p class="notice">University project: your email and password are checked by the server. Demo accounts use the password <b>${DEMO_PASSWORD}</b>.</p>
+    <p class="notice">Welcome back! Log in to manage your internship activities and applications.</p>
     <form id="f" novalidate style="margin-top:1rem">
       <fieldset class="seg" style="border:0;padding:0"><legend class="sr-only">Account type</legend>
         <label><input type="radio" name="role" value="student" ${role0 === 'student' ? 'checked' : ''}> Student</label>
         <label><input type="radio" name="role" value="recruiter" ${role0 === 'recruiter' ? 'checked' : ''}> Company</label></fieldset>
-      ${fld('email','Email',{type:'email'})}${fld('password','Password',{type:'password'})}
+      ${fld('email', 'Email', { type: 'email' })}${fld('password', 'Password', { type: 'password' })}
       <button class="btn btn-primary" type="submit">Log in</button></form>
     <p style="margin-top:1rem">New here? <a href="register.html">Create an account</a></p></div>
     <div class="card" style="margin-top:1.5rem"><h2 style="font-size:1.3rem">One-click demo logins</h2>
@@ -61,13 +61,13 @@ Pages.login = () => {
 Pages.register = () => {
   const m = $('#main'), role0 = qs.get('role') === 'company' ? 'recruiter' : 'student';
   m.innerHTML = `<div class="auth"><div class="card"><h1 class="h1-sm">Create account</h1>
-    <p class="notice">University project: do not use a password you use anywhere else. Company accounts start as "Verification pending".</p>
+    <p class="notice">Create your account to explore internship opportunities or connect with talented candidates. Company accounts require verification.</p>
     <form id="f" novalidate style="margin-top:1rem">
       <fieldset class="seg" style="border:0;padding:0"><legend class="sr-only">Account type</legend>
         <label><input type="radio" name="role" value="student" ${role0 === 'student' ? 'checked' : ''}> Student</label>
         <label><input type="radio" name="role" value="recruiter" ${role0 === 'recruiter' ? 'checked' : ''}> Company</label></fieldset>
-      ${fld('name','Full name')}<div id="co-wrap">${fld('company','Company name')}</div>
-      ${fld('email','Email',{type:'email'})}${fld('password','Password',{type:'password',hint:'At least 8 characters'})}${fld('confirm','Confirm password',{type:'password'})}
+      ${fld('name', 'Full name')}<div id="co-wrap">${fld('company', 'Company name')}</div>
+      ${fld('email', 'Email', { type: 'email' })}${fld('password', 'Password', { type: 'password', hint: 'At least 8 characters' })}${fld('confirm', 'Confirm password', { type: 'password' })}
       <button class="btn btn-primary" type="submit">Create account</button></form>
     <p style="margin-top:1rem">Already registered? <a href="login.html">Log in</a></p></div></div>`;
   const f = $('#f'), sync = () => { $('#co-wrap').hidden = f.role.value !== 'recruiter'; };
