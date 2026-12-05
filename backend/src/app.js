@@ -7,14 +7,21 @@ const config = require('./config');
 const { notFound, errorHandler } = require('./middleware/errors');
 
 const app = express();
+
+// Render runs Express behind a reverse proxy.
+// Trust the first proxy so Express can identify the original client IP.
+app.set('trust proxy', 1);
+
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: config.clientOrigin === '*' ? true : config.clientOrigin.split(',').map(s => s.trim()) }));
 app.use(express.json({ limit: '100kb' }));
 
 // Slow down password guessing on login/register
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true, legacyHeaders: false,
-  message: { message: 'Too many attempts. Please wait a few minutes and try again.' } });
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true, legacyHeaders: false,
+  message: { message: 'Too many attempts. Please wait a few minutes and try again.' }
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 app.use('/api/auth', authLimiter, require('./routes/auth'));
