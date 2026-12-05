@@ -1,0 +1,98 @@
+/* Loads demo accounts and sample data:  npm run seed
+   WARNING: this deletes all users, companies, internships and applications first. */
+const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
+const config = require('./config');
+const User = require('./models/User');
+const Company = require('./models/Company');
+const Internship = require('./models/Internship');
+const Application = require('./models/Application');
+const { ymd } = require('./utils');
+
+const PASSWORD = 'demo1234';
+const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const at = (n, hhmm) => `${day(n)}T${hhmm}`;
+
+const T = {
+  Design: { r: ['Sketch concepts and layouts', 'Prepare presentation boards', 'Collect feedback from the team'], q: ['Portfolio with 2-3 projects', 'Comfort with design tools'], p: ['Print or motion experience'] },
+  Engineering: { r: ['Build and test small features', 'Fix bugs from the backlog', 'Write clear documentation'], q: ['Solid fundamentals in one language', 'Basic Git'], p: ['A personal or class project online'] },
+  Marketing: { r: ['Draft posts and captions', 'Track weekly engagement', 'Help plan campaigns'], q: ['Strong writing', 'Curiosity about social platforms'], p: ['Video editing'] },
+  Data: { r: ['Clean and explore datasets', 'Build simple dashboards', 'Present findings to the team'], q: ['Spreadsheet and SQL basics', 'Statistics coursework'], p: ['Python or R'] },
+  Business: { r: ['Research potential partners', 'Prepare outreach emails', 'Support sales reports'], q: ['Good communication', 'Organised and reliable'], p: ['Prior club or society leadership'] },
+  Writing: { r: ['Write blog posts and guides', 'Edit drafts with the team', 'Check facts and sources'], q: ['Clear, correct English', 'Writing samples'], p: ['SEO basics'] }
+};
+
+(async () => {
+  await mongoose.connect(config.mongoUri);
+  await Promise.all([User, Company, Internship, Application].map(m => m.deleteMany({})));
+
+  const [c1, c2, c3, c4] = await Company.create([
+    { name: 'Paperplane Studio', initials: 'PS', color: '#e5412d', verified: true, about: 'A fictional design studio making playful brand work for local businesses.' },
+    { name: 'Greenbyte Labs', initials: 'GL', color: '#2f5d3a', verified: true, about: 'A fictional climate-tech startup building energy dashboards.' },
+    { name: 'Retro Rocket Media', initials: 'RR', color: '#7c3aed', verified: false, about: 'A fictional marketing collective with a love for the 90s.' },
+    { name: 'Lighthouse Analytics', initials: 'LA', color: '#2f7a76', verified: true, about: 'A fictional data consultancy helping small firms decide with numbers.' }
+  ]);
+
+  const hash = await bcrypt.hash(PASSWORD, 10);
+  const mk = (name, email, role, company) => ({ name, email, role, passwordHash: hash, company });
+  const [maya, jordan, , arjun, lina, sam] = await User.create([
+    mk('Maya Rahman', 'student@demo.test', 'student'),
+    mk('Jordan Lee', 'recruiter@demo.test', 'recruiter', c1._id),
+    mk('Admin Demo', 'admin@demo.test', 'admin'),
+    mk('Arjun Das', 'arjun@demo.test', 'student'),
+    mk('Lina Chowdhury', 'lina@demo.test', 'student'),
+    mk('Sam Karim', 'sam@demo.test', 'student'),
+    mk('Priya Nair', 'priya@demo.test', 'recruiter', c2._id)
+  ]);
+  void jordan;
+
+  const i = (co, title, cat, loc, mode, skills, stipend, dur, dl, openings, extra = {}) => ({
+    company: co._id, title, category: cat, location: loc, mode, skills, paid: stipend > 0, stipend,
+    duration: dur, durationMonths: parseInt(dur, 10), deadline: day(dl), openings,
+    description: `Work with a friendly team as a ${title}. You will learn on real projects with a mentor checking in each week.`,
+    responsibilities: T[cat].r, qualifications: T[cat].q, preferred: T[cat].p,
+    contact: 'Send questions to the hiring team through the platform.', ...extra
+  });
+  const [i1, i2, i3, i4, i5, i6, i7, i8, i9] = await Internship.create([
+    i(c1, 'Brand Design Intern', 'Design', 'Dhaka', 'hybrid', ['Figma', 'Illustration', 'Typography'], 15000, '3 months', 35, 2),
+    i(c2, 'Frontend Developer Intern', 'Engineering', 'Remote', 'remote', ['HTML', 'CSS', 'JavaScript'], 20000, '6 months', 21, 3, { minCgpa: 3.0, eligibility: 'Engineering students; skills matter more than grades.' }),
+    i(c3, 'Social Media Intern', 'Marketing', 'Chattogram', 'onsite', ['Copywriting', 'Canva'], 0, '2 months', 11, 1),
+    i(c1, 'Motion Graphics Intern', 'Design', 'Remote', 'remote', ['After Effects', 'Storyboarding'], 12000, '3 months', 26, 1),
+    i(c2, 'Data Analyst Intern', 'Data', 'Dhaka', 'hybrid', ['SQL', 'Excel', 'Python'], 18000, '4 months', 16, 2),
+    i(c3, 'Content Writing Intern', 'Writing', 'Remote', 'remote', ['Writing', 'Research', 'SEO'], 8000, '2 months', 31, 2),
+    i(c4, 'Business Development Intern', 'Business', 'Sylhet', 'onsite', ['Communication', 'Excel'], 10000, '3 months', 40, 1, { minCgpa: 3.5, eligibility: 'BBA and non-engineering students preferred.' }),
+    i(c4, 'Backend Engineering Intern', 'Engineering', 'Dhaka', 'onsite', ['Node.js', 'SQL', 'Git'], 22000, '6 months', 19, 2),
+    i(c1, 'UX Research Intern', 'Design', 'Dhaka', 'onsite', ['Interviews', 'Figma', 'Surveys'], 0, '3 months', 22, 1)
+  ]);
+
+  const ap = (s, p) => ({ name: s.name, email: s.email, ...p });
+  const P = {
+    maya: ap(maya, { phone: '01711000001', university: 'BRAC University', degree: 'BSc Computer Science', cgpa: 3.6, skills: ['HTML', 'CSS', 'JavaScript'], coverNote: 'I enjoy building small, friendly web tools.' }),
+    arjun: ap(arjun, { phone: '01711000002', university: 'University of Dhaka', degree: 'BA Design', cgpa: 3.4, skills: ['Figma', 'Interviews', 'Surveys'], coverNote: '' }),
+    lina: ap(lina, { phone: '01711000003', university: 'North South University', degree: 'BBA Marketing', cgpa: 3.7, skills: ['Illustration', 'Typography', 'After Effects'], coverNote: '' }),
+    sam: ap(sam, { phone: '01711000004', university: 'BUET', degree: 'BSc CSE', cgpa: 3.2, skills: ['After Effects', 'Storyboarding', 'SQL', 'Python'], coverNote: '' })
+  };
+  const A = (internship, student, p, status, interviewAt = null) => ({
+    internship: internship._id, student: student._id, company: internship.company, status, interviewAt,
+    applicant: p, history: [{ status: 'applied', at: new Date() }, ...(status !== 'applied' ? [{ status, at: new Date() }] : [])]
+  });
+  await Application.create([
+    A(i1, maya, P.maya, 'review'),
+    A(i2, maya, P.maya, 'interview', at(5, '10:00')),
+    A(i1, arjun, P.arjun, 'applied'),
+    A(i1, lina, P.lina, 'shortlisted'),
+    A(i4, sam, P.sam, 'review'),
+    A(i9, arjun, P.arjun, 'interview', at(3, '14:00')),
+    A(i4, lina, P.lina, 'applied'),
+    A(i5, sam, P.sam, 'applied')
+  ]);
+  void [i3, i6, i7, i8];
+
+  console.log('Seed complete.\n');
+  console.log('Demo logins (password for all: ' + PASSWORD + ')');
+  console.log('  Student   student@demo.test   (Maya Rahman, has 2 applications)');
+  console.log('  Recruiter recruiter@demo.test (Jordan Lee, Paperplane Studio)');
+  console.log('  Recruiter priya@demo.test     (Priya Nair, Greenbyte Labs)');
+  console.log('  Admin     admin@demo.test');
+  await mongoose.disconnect();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Stop Find Internship | Your next big thing starts here</title>
+<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/components.css"><link rel="stylesheet" href="css/responsive.css">
+</head><body data-page="home">
+<a class="skip" href="#main">Skip to content</a>
+<header id="site-nav"></header>
+<main id="main">
+  <div class="hero-wrap"><section class="container hero">
+    <div>
+      <h1>Find an internship that fits your degree.</h1>
+      <p class="hero-lead">Browse paid and unpaid internships from many companies in one place, apply with one form, and follow every application until you hear back.</p>
+      <form class="searchbar" action="internships.html" method="get" role="search">
+        <div><label for="s-q">Keyword</label><input id="s-q" name="q" placeholder="Designer, Python, writing"></div>
+        <div><label for="s-loc">Location</label><input id="s-loc" name="loc" placeholder="Dhaka or Remote"></div>
+        <div><label for="s-cat">Category</label><select id="s-cat" name="cat"><option value="">Any</option><option>Design</option><option>Engineering</option><option>Marketing</option><option>Data</option><option>Business</option><option>Writing</option></select></div>
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <p class="hero-meta" id="hero-meta">Loading open internships...</p>
+      <div class="cats" id="cats" aria-label="Browse by category"></div>
+    </div>
+    <div class="tracker" role="img" aria-label="Example: an application moves from Applied to Under review to Shortlisted, with Interview and Selected still to come">
+      <div class="tracker-head"><span class="mark" style="background:#2f5d3a" aria-hidden="true">GL</span><div><b>Frontend Developer Intern</b><span>Greenbyte Labs, Remote</span></div></div>
+      <ol class="steps" aria-hidden="true">
+        <li class="done"><span>Applied</span><time>2 Nov</time></li>
+        <li class="done"><span>Under review</span><time>4 Nov</time></li>
+        <li class="now"><b>Shortlisted</b><time>6 Nov</time></li>
+        <li><span>Interview</span></li>
+        <li><span>Selected</span></li>
+      </ol>
+      <p class="tracker-note">Example only. You see the same status the company sets, so you never have to wait for an email to know where you stand.</p>
+    </div>
+  </section></div>
+
+  <section class="section container" aria-labelledby="feat-h">
+    <div class="section-head"><h2 id="feat-h">Closing soon</h2><a class="btn btn-ghost btn-sm" href="internships.html">See all internships</a></div>
+    <div id="featured" class="grid grid-auto"></div>
+  </section>
+
+  <section id="how" class="section band"><div class="container">
+    <h2>How it works</h2>
+    <ol class="how">
+      <li><h3>Search</h3><p>Filter by skill, location, work mode and pay. Every listing shows whether it is paid before you apply.</p></li>
+      <li><h3>Apply</h3><p>Fill in one short form, attach your resume, and send. The deadline and your status are always visible.</p></li>
+      <li><h3>Track</h3><p>Watch your application move from Applied to Selected, and see interview dates the moment a company sets them.</p></li>
+    </ol></div></section>
+
+  <section class="section container audience">
+    <div class="panel"><h2>For students</h2>
+      <ul><li>One form and one resume for every application</li><li>Clear status on every application</li><li>Paid or unpaid shown before you apply</li><li>Save internships and come back to them</li></ul>
+      <a class="btn btn-primary" href="register.html">Create student account</a></div>
+    <div class="panel dark"><h2>For companies</h2>
+      <ul><li>Post an internship once, reach students in one place</li><li>See every applicant with university, CGPA and skills</li><li>Shortlist, schedule interviews and decide from one board</li><li>Set your own eligibility criteria</li></ul>
+      <a class="btn" href="register.html?role=company">Create company account</a></div>
+  </section>
+
+  <section class="container"><div class="cta-band">
+    <div><h2>Ready to find your first internship?</h2><p>Try the demo accounts in under a minute.</p></div>
+    <a class="btn" href="login.html">Log in to the demo</a></div></section>
+</main>
+<div id="site-footer"></div>
+<script src="js/data.js"></script><script src="js/storage.js"></script><script src="js/api.js"></script><script src="js/app.js"></script>
+<script src="js/internships.js"></script><script src="js/auth.js"></script><script src="js/applications.js"></script><script src="js/messaging.js"></script><script src="js/recruiter.js"></script>
+</body></html>

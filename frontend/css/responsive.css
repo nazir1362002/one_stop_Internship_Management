@@ -1,0 +1,45 @@
+/* ===== Responsive ===== */
+@media (max-width:900px){
+  .grid-3{grid-template-columns:repeat(2,1fr)}
+  .footer-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .nav-toggle{display:inline-flex}
+  .nav-links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow-2);padding:.75rem 1rem 1rem}
+  .nav-links.open{display:flex}
+  .nav-inner{position:relative}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr}
+  .nav-links .btn{width:100%}
+}
+@media (max-width:480px){
+  .container{width:min(100% - 1.5rem,var(--max))}
+  .card{padding:1.1rem}
+  .hero-cta .btn,.modal-actions .btn{width:100%}
+}
+@media (max-width:900px){
+  .layout,.two-col,.hero,.chat,.audience{grid-template-columns:1fr}
+  .filters{position:static}
+  .searchbar{grid-template-columns:1fr 1fr}
+  .searchbar>div+div{border-left:0}
+  .pipeline{grid-template-columns:repeat(3,1fr)}
+  .conv-list{border-right:0;border-bottom:1px solid var(--line);max-height:220px}
+  .how{grid-template-columns:1fr;gap:1.5rem}.how li::after{display:none}
+  .hero h1{max-width:none}
+}
+@media (max-width:600px){
+  .searchbar{grid-template-columns:1fr}
+  .pipeline{grid-template-columns:repeat(2,1fr)}
+  table.apps,table.apps tbody,table.apps tr,table.apps td{display:block;width:100%}
+  table.apps thead{display:none}
+  .table-wrap{border:0;box-shadow:none;background:transparent}
+  table.apps{background:transparent}
+  table.apps tr{border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:1rem;padding:.5rem;background:var(--surface);box-shadow:var(--shadow-1)}
+  table.apps td{border:0;padding:.35rem .6rem}
+  table.apps td::before{content:attr(data-label);display:block;font:500 .75rem var(--font-body);color:var(--muted)}
+  .bar-row{grid-template-columns:90px 1fr 30px}
+}
+@media (max-width:900px){
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:0 .75rem}
+  .filters .btn{grid-column:1/-1;justify-self:start}
+}
