@@ -7,6 +7,8 @@ const User = require('./models/User');
 const Company = require('./models/Company');
 const Internship = require('./models/Internship');
 const Application = require('./models/Application');
+const Conversation = require('./models/Conversation');
+const Message = require('./models/Message');
 const { ymd } = require('./utils');
 
 const PASSWORD = 'demo1234';
@@ -24,7 +26,7 @@ const T = {
 
 (async () => {
   await mongoose.connect(config.mongoUri);
-  await Promise.all([User, Company, Internship, Application].map(m => m.deleteMany({})));
+  await Promise.all([User, Company, Internship, Application, Conversation, Message].map(m => m.deleteMany({})));
 
   const [c1, c2, c3, c4] = await Company.create([
     { name: 'Paperplane Studio', initials: 'PS', color: '#e5412d', verified: true, about: 'A fictional design studio making playful brand work for local businesses.' },
@@ -35,7 +37,7 @@ const T = {
 
   const hash = await bcrypt.hash(PASSWORD, 10);
   const mk = (name, email, role, company) => ({ name, email, role, passwordHash: hash, company });
-  const [maya, jordan, , arjun, lina, sam] = await User.create([
+  const [maya, jordan, , arjun, lina, sam, priya] = await User.create([
     mk('Maya Rahman', 'student@demo.test', 'student'),
     mk('Jordan Lee', 'recruiter@demo.test', 'recruiter', c1._id),
     mk('Admin Demo', 'admin@demo.test', 'admin'),
@@ -44,7 +46,6 @@ const T = {
     mk('Sam Karim', 'sam@demo.test', 'student'),
     mk('Priya Nair', 'priya@demo.test', 'recruiter', c2._id)
   ]);
-  void jordan;
 
   const i = (co, title, cat, loc, mode, skills, stipend, dur, dl, openings, extra = {}) => ({
     company: co._id, title, category: cat, location: loc, mode, skills, paid: stipend > 0, stipend,
@@ -76,7 +77,7 @@ const T = {
     internship: internship._id, student: student._id, company: internship.company, status, interviewAt,
     applicant: p, history: [{ status: 'applied', at: new Date() }, ...(status !== 'applied' ? [{ status, at: new Date() }] : [])]
   });
-  await Application.create([
+  const apps = await Application.create([
     A(i1, maya, P.maya, 'review'),
     A(i2, maya, P.maya, 'interview', at(5, '10:00')),
     A(i1, arjun, P.arjun, 'applied'),
@@ -86,6 +87,26 @@ const T = {
     A(i4, lina, P.lina, 'applied'),
     A(i5, sam, P.sam, 'applied')
   ]);
+
+  /* Two demo conversations (messages are linked to an application) */
+  const ago = mins => new Date(Date.now() - mins * 60000);
+  const talk = async (application, student, companyDoc, internship, recruiterUser, lines, unread) => {
+    const conv = await Conversation.create({ application: application._id, student: student._id, company: companyDoc._id, internship: internship._id, unread });
+    let last;
+    for (const [from, text, mins] of lines) {
+      const sender = from === 'student' ? student : recruiterUser;
+      last = await Message.create({ conversation: conv._id, sender: sender._id, senderRole: from, senderName: sender.name, text, createdAt: ago(mins) });
+    }
+    await Conversation.updateOne({ _id: conv._id }, { $set: { lastMessage: { text: last.text.slice(0, 120), at: last.createdAt, from: last.senderRole } } });
+  };
+  await talk(apps[1], maya, c2, i2, priya, [
+    ['recruiter', 'Hi Maya, thanks for applying. We would like to interview you. Does the date in your application status still suit you?', 180],
+    ['student', 'Thank you! Yes, that works for me. Should I prepare anything?', 150],
+    ['recruiter', 'Just bring a small project you are proud of. We will talk through it together.', 20]
+  ], { student: 1, company: 0 });
+  await talk(apps[5], arjun, c1, i9, jordan, [
+    ['student', 'Hello! Quick question about the UX research interview format. Is it in person or online?', 45]
+  ], { student: 0, company: 1 });
   void [i3, i6, i7, i8];
 
   console.log('Seed complete.\n');
@@ -94,5 +115,6 @@ const T = {
   console.log('  Recruiter recruiter@demo.test (Jordan Lee, Paperplane Studio)');
   console.log('  Recruiter priya@demo.test     (Priya Nair, Greenbyte Labs)');
   console.log('  Admin     admin@demo.test');
+  console.log('\nMessages: Maya has 1 unread reply from Greenbyte; Jordan has 1 unread question from Arjun.');
   await mongoose.disconnect();
 })().catch(e => { console.error(e); process.exit(1); });

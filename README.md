@@ -27,8 +27,8 @@ Using Atlas? Put your connection string in `backend/.env` as `MONGODB_URI=...`.
 ## Demo accounts (password for all: `demo1234`)
 | Role | Email |
 |---|---|
-| Student | student@demo.test (Maya, already has 2 applications) |
-| Recruiter | recruiter@demo.test (Paperplane Studio) |
+| Student | student@demo.test (Maya, already has 2 applications and 1 unread message) |
+| Recruiter | recruiter@demo.test (Paperplane Studio, has 1 unread message) |
 | Recruiter | priya@demo.test (Greenbyte Labs) |
 | Admin | admin@demo.test |
 
@@ -37,10 +37,11 @@ The login page also has one-click buttons for these accounts.
 ## What runs on the real backend
 - **Module 1: Internship Posting and Management** (recruiter): post, edit, close/reopen, delete, application counts.
 - **Module 2: Student Application and Tracking**: search/filter from the database, apply with resume upload, "My Applications" with live statuses, withdraw.
+- **Module 3: In-System Messaging**: one conversation per application, unread badges, new messages appear within about 5 seconds, private to the student and the company.
 - Applicant review and status updates by the company (the link between the two modules).
 - Authentication with roles (register, login, JWT, role-based access).
 
-Still simulated in the browser (not part of the two modules): messages, notifications, saved list, student profile page, admin dashboard.
+Still simulated in the browser (not part of these modules): notifications page, saved list, student profile page, admin dashboard.
 
 See `OneStop_Modules_Documentation.docx` for the full module description, API reference and demo script.
 

@@ -4,7 +4,7 @@ const { str, todayStr } = require('./utils');
 const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isDateStr = v => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const d = new Date(v + 'T00:00:00.000Z');
+  const d = new Date(v + 'T00:00:00');
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 };
 const toList = (v, sep) => {
@@ -97,3 +97,13 @@ function validateApplication(b) {
 }
 
 module.exports = { isEmail, isDateStr, validateRegister, validateInternship, validateApplication };
+
+/* Message text (FR-44) */
+function validateMessage(b) {
+  const text = b && typeof b.text === 'string' ? b.text.replace(/\r\n/g, '\n').trim() : '';
+  const errors = {};
+  if (!text) errors.text = 'Please write a message first.';
+  else if (text.length > 1000) errors.text = 'Messages can be up to 1000 characters.';
+  return { errors, data: { text } };
+}
+module.exports.validateMessage = validateMessage;
