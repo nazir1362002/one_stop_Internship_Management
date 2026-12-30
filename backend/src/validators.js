@@ -2,10 +2,24 @@ const { CATEGORIES, MODES } = require('./constants');
 const { str, todayStr } = require('./utils');
 
 const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const normalizeDateStr = v => {
+  let year, month, day;
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (match) [, year, month, day] = match;
+  else {
+    match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+    if (!match) return null;
+    [, month, day, year] = match;
+  }
+
+  year = Number(year); month = Number(month); day = Number(day);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1]) return null;
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
 const isDateStr = v => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const d = new Date(v + 'T00:00:00');
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  return normalizeDateStr(v) !== null;
 };
 const toList = (v, sep) => {
   if (Array.isArray(v)) return v.map(x => str(x)).filter(Boolean);
@@ -29,9 +43,10 @@ function validateRegister(b) {
 /* Internship posting (UC-10, FR-29 to FR-31). Used for create and edit. */
 function validateInternship(b, { existingDeadline } = {}) {
   const errors = {};
+  const deadlineInput = str(b.deadline);
   const d = {
     title: str(b.title), category: str(b.category), location: str(b.location), mode: str(b.mode),
-    duration: str(b.duration), deadline: str(b.deadline), contact: str(b.contact),
+    duration: str(b.duration), deadline: normalizeDateStr(deadlineInput) || deadlineInput, contact: str(b.contact),
     description: str(b.description), eligibility: str(b.eligibility),
     skills: toList(b.skills, ','), responsibilities: toList(b.responsibilities, '\n'),
     qualifications: toList(b.qualifications, '\n'), preferred: toList(b.preferred, '\n')

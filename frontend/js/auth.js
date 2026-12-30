@@ -24,13 +24,10 @@ function showServerErrors(f, err, fallbackField) {
 }
 
 Pages.login = () => {
-  const m = $('#main'), role0 = qs.get('role') === 'company' ? 'recruiter' : 'student';
+  const m = $('#main');
   m.innerHTML = `<div class="auth"><div class="card"><h1 class="h1-sm">Log in</h1>
     <p class="notice">University project: your email and password are checked by the server. Demo accounts use the password <b>${DEMO_PASSWORD}</b>.</p>
     <form id="f" novalidate style="margin-top:1rem">
-      <fieldset class="seg" style="border:0;padding:0"><legend class="sr-only">Account type</legend>
-        <label><input type="radio" name="role" value="student" ${role0 === 'student' ? 'checked' : ''}> Student</label>
-        <label><input type="radio" name="role" value="recruiter" ${role0 === 'recruiter' ? 'checked' : ''}> Company</label></fieldset>
       ${fld('email','Email',{type:'email'})}${fld('password','Password',{type:'password'})}
       <button class="btn btn-primary" type="submit">Log in</button></form>
     <p style="margin-top:1rem">New here? <a href="register.html">Create an account</a></p></div>
@@ -48,12 +45,12 @@ Pages.login = () => {
   const f = $('#f');
   f.addEventListener('submit', async e => {
     e.preventDefault(); clearErrs(f);
-    const email = f.email.value.trim().toLowerCase(), pw = f.password.value, role = f.role.value; let ok = true;
+    const email = f.email.value.trim().toLowerCase(), pw = f.password.value; let ok = true;
     if (!isEmail(email)) { setErr(f, 'email', 'Enter a valid email address.'); ok = false; }
     if (!pw) { setErr(f, 'password', 'Enter your password.'); ok = false; }
     if (!ok) return;
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;
-    try { finish(await Api.login({ email, password: pw, role })); }
+    try { finish(await Api.login({ email, password: pw })); } // the server knows the account type from the email
     catch (err) { btn.disabled = false; showServerErrors(f, err, 'password'); }
   });
 };
