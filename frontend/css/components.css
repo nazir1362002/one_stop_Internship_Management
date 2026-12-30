@@ -1173,33 +1173,62 @@ table.apps td .btn {
     margin: 0
 }
 
-/* Professional One Stop branding */
-.logo svg {
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
+/* Messages */
+.thread-head {
+    padding: .85rem 1rem;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.4
 }
 
-.footer-brand {
-    align-items: center;
+.msg {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    align-self: flex-start;
+    width: fit-content;
+    min-width: 0
 }
 
-.footer-brand svg {
-    width: 54px;
-    height: 54px;
+.composer {
+    align-items: flex-end
 }
 
-.footer-brand .brand-tagline {
-    font-size: 9px;
-    letter-spacing: 1.2px;
-    margin-top: 5px;
-    font-weight: 600;
-    color: #b8d8c5;
+.composer textarea {
+    min-height: 44px;
+    resize: none
 }
 
-@media (max-width: 480px) {
-    .logo svg {
-        width: 36px;
-        height: 36px;
-    }
+.composer-err {
+    padding: 0 .9rem .6rem;
+    margin: 0
+}
+
+.conv {
+    display: grid;
+    gap: .1rem
+}
+
+.conv-top {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    align-items: baseline
+}
+
+.conv-sub,
+.conv-prev {
+    display: block;
+    font-size: .85rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.conv.unread .conv-prev {
+    color: var(--ink);
+    font-weight: 600
+}
+
+.conv .nav-count {
+    margin-left: 0
 }

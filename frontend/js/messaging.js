@@ -1,44 +1,101 @@
-/* messaging.js — SIMULATED in-app messages and notifications (frontend demo only) */
-Pages.messages = () => {
+/* messaging.js: in-system messaging (backed by the API) and the still-simulated notifications page.
+   Each conversation belongs to one application (SRS UC-14). Only the student and the company that
+   handles the application can read it (NFR-10). New messages appear within a few seconds by polling. */
+Pages.messages = async () => {
   const u = App.requireRole(); if (!u) return;
-  if (u.role === 'admin') { $('#main').innerHTML = empty('Messages are for students and companies', 'Switch to a student or recruiter demo to try the chat.', 'login.html', 'Switch demo user'); return; }
+  if (u.role === 'admin') { $('#main').innerHTML = empty('Messages are for students and companies', 'Switch to a student or company account to use the chat.', 'login.html', 'Switch account'); return; }
   const role = u.role === 'student' ? 'student' : 'recruiter';
-  let active = qs.get('c') || null;
-  $('#main').innerHTML = pageHead('Communication center', '', role) +
-    `<p class="notice" style="margin-bottom:1rem">Frontend demonstration: messages stay in this browser and are not sent to any real company or student.</p>
-     <form id="nf" class="row-between card" style="margin-bottom:1rem" novalidate><div class="field" style="flex:1;min-width:220px;margin:0"><label for="target">Start a conversation</label><select id="target"></select></div><button class="btn btn-sm" type="submit">Open chat</button></form>
-     <div id="chat" class="card chat"></div>`;
-  const mine = () => Db.list('conversations').filter(c => role === 'student' ? c.studentId === u.id : c.companyId === u.companyId);
-  const otherName = c => role === 'student' ? (Db.company(c.companyId) || {}).name : (Db.user(c.studentId) || {}).name;
-  const targets = () => {
-    const apps = Db.list('applications');
-    if (role === 'student') { const ids = [...new Set(apps.filter(a => a.studentId === u.id).map(a => Db.internship(a.internshipId).companyId))]; return ids.map(id => ({ k: `${u.id}|${id}`, label: Db.company(id).name })); }
-    const mineI = Db.list('internships').filter(i => i.companyId === u.companyId).map(i => i.id);
-    return [...new Set(apps.filter(a => mineI.includes(a.internshipId)).map(a => a.studentId))].map(id => ({ k: `${id}|${u.companyId}`, label: Db.user(id).name }));
+  let convs = [], active = qs.get('app') || null, meta = null, lastId = null, timer = null;
+
+  $('#main').innerHTML = pageHead('Messages', 'Each conversation belongs to one application, so you always know what it is about.', role) +
+    `<form id="nf" class="card row-between" style="margin-bottom:1rem" novalidate><div class="field" style="flex:1;min-width:220px;margin:0"><label for="target">Start or open a conversation</label><select id="target"></select></div><button class="btn btn-sm btn-primary" type="submit">Open chat</button></form>
+     <div id="chat" class="card chat"><div class="conv-list" id="conv-list"></div><div class="thread" id="thread"></div></div>`;
+
+  const timeShort = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+  const bubble = m => `<div class="msg ${m.from === role ? 'me' : ''}" data-id="${m.id}">${esc(m.text)}<time>${esc(m.senderName)}, ${fmtTime(m.at)}</time></div>`;
+
+  const drawList = () => {
+    $('#conv-list').innerHTML = convs.length ? convs.map(c => `<button class="conv ${c.unread ? 'unread' : ''}" data-app="${c.applicationId}" aria-current="${c.applicationId === active}">
+        <span class="conv-top"><b>${esc(c.otherName)}</b><span class="mono">${c.lastMessage ? timeShort(c.lastMessage.at) : ''}</span></span>
+        <span class="conv-sub">${esc(c.internshipTitle)}</span>
+        <span class="conv-prev">${c.unread ? `<span class="nav-count">${c.unread} new</span> ` : ''}${c.lastMessage ? esc(c.lastMessage.text) : 'No messages yet'}</span></button>`).join('')
+      : '<div style="padding:1rem" class="mono">No conversations yet. Choose an application above to start one.</div>';
   };
-  const draw = () => {
-    const cs = mine(); const cur = cs.find(c => c.id === active);
-    if (cur) Db.markRead(cur.id, role);
-    const list = cs.length ? cs.map(c => { const last = c.messages[c.messages.length - 1], un = Db.list('conversations').find(x => x.id === c.id).unread[role];
-      return `<button class="conv" data-c="${c.id}" aria-current="${c.id === active}"><b>${esc(otherName(c))}</b> ${un ? `<span class="nav-count">${un} new</span>` : ''}<br><span class="mono">${last ? esc(last.text.slice(0, 40)) : 'No messages yet'}</span></button>`; }).join('')
-      : '<div style="padding:1rem">No conversations yet. Use "Start a conversation" above.</div>';
-    const thread = !cur ? `<div class="empty" style="margin:1rem">Select a conversation to read it.</div>` :
-      `<div class="msgs" aria-live="polite">${cur.messages.length ? cur.messages.map(m => `<div class="msg ${m.from === role ? 'me' : ''}">${esc(m.text)}<time>${esc(m.from === 'student' ? (Db.user(cur.studentId) || {}).name : (Db.company(cur.companyId) || {}).name)}, ${fmtTime(m.at)}</time></div>`).join('') : '<p class="mono">Say hello to start the chat.</p>'}</div>
-       <form class="composer" id="cf"><label class="sr-only" for="txt">Message</label><input id="txt" autocomplete="off" placeholder="Write a message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>`;
-    $('#chat').innerHTML = `<div class="conv-list">${list}</div><div class="thread">${thread}</div>`;
-    const box = $('.msgs'); if (box) box.scrollTop = box.scrollHeight;
-    App.renderNav();
+  const loadConvs = async () => { convs = (await Api.conversations()).conversations; };
+
+  const drawThread = (msgs) => {
+    if (!active || !meta) { $('#thread').innerHTML = '<div class="empty" style="margin:1rem">Select a conversation to read it.</div>'; return; }
+    $('#thread').innerHTML = `<div class="thread-head"><b>${esc(meta.otherName)}</b><br><span class="mono">${esc(meta.internshipTitle)}, ${statusTag(meta.status)}</span></div>
+      <div class="msgs" id="msgs" aria-live="polite">${msgs.length ? msgs.map(bubble).join('') : '<p class="mono" id="nomsg">No messages yet. Say hello to start the chat.</p>'}</div>
+      ${meta.canSend ? `<form class="composer" id="cf" novalidate><label class="sr-only" for="txt">Message</label><textarea id="txt" rows="2" maxlength="1000" placeholder="Write a message (Enter to send, Shift+Enter for a new line)"></textarea><button class="btn btn-primary" type="submit">Send</button></form><div class="error-msg composer-err" id="cerr" role="alert"></div>`
+        : '<p class="notice" style="margin:.8rem">This application was withdrawn, so the conversation is read-only.</p>'}`;
+    const box = $('#msgs'); box.scrollTop = box.scrollHeight;
+    const txt = $('#txt'); if (txt) txt.focus();
   };
-  $('#chat').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { active = b.dataset.c; draw(); } });
-  $('#chat').addEventListener('submit', e => {
-    e.preventDefault(); const t = $('#txt').value.trim(); if (!t) return;
-    Db.send(active, role, t); const id = active;
-    if (role === 'student') setTimeout(() => { Db.send(id, 'recruiter', 'Thanks for your message! (automatic demo reply)'); draw(); }, 1500);
-    draw(); $('#txt').focus();
-  });
-  const tg = targets(); $('#target').innerHTML = tg.length ? tg.map(t => `<option value="${t.k}">${esc(t.label)}</option>`).join('') : '<option value="">No contacts yet (apply to an internship first)</option>';
-  $('#nf').addEventListener('submit', e => { e.preventDefault(); const v = $('#target').value; if (!v) return App.toast('No one to message yet.', 'error'); const [s, c] = v.split('|'); active = Db.convFor(s, c).id; draw(); });
-  draw();
+
+  const open = async id => {
+    try {
+      const r = await Api.thread(id);
+      active = id; meta = r.meta; lastId = r.messages.length ? r.messages[r.messages.length - 1].id : null;
+      drawThread(r.messages);
+      await loadConvs(); drawList(); App.refreshUnread();
+      if (window.matchMedia('(max-width:900px)').matches) $('#thread').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { active = null; meta = null; drawThread([]); App.toast(e.message, 'error'); }
+  };
+
+  /* Targets: the applications this user can message about (withdrawn ones are read-only) */
+  const loadTargets = async () => {
+    let items = [];
+    if (role === 'student') items = (await Api.myApplications()).applications.filter(a => a.status !== 'withdrawn').map(a => ({ id: a.id, label: `${a.internship.company.name}: ${a.internship.title}` }));
+    else items = (await Api.companyApplications({})).applications.filter(a => a.status !== 'withdrawn').map(a => ({ id: a.id, label: `${a.applicant.name}: ${a.internship.title}` }));
+    $('#target').innerHTML = items.length ? items.map(t => `<option value="${t.id}" ${t.id === active ? 'selected' : ''}>${esc(t.label)}</option>`).join('') : '<option value="">No applications to message about yet</option>';
+  };
+
+  $('#chat').addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (b) open(b.dataset.app); });
+  $('#nf').addEventListener('submit', e => { e.preventDefault(); const v = $('#target').value; if (!v) return App.toast('There is no one to message yet.', 'error'); open(v); });
+
+  const send = async () => {
+    const txt = $('#txt'), err = $('#cerr'), btn = $('#cf button'); if (!txt) return;
+    const text = txt.value.trim(); err.textContent = '';
+    if (!text) { err.textContent = 'Please write a message first.'; return; }
+    btn.disabled = true;
+    try {
+      const { message } = await Api.sendMessage(active, text);
+      const nm = $('#nomsg'); if (nm) nm.remove();
+      $('#msgs').insertAdjacentHTML('beforeend', bubble(message)); lastId = message.id;
+      txt.value = ''; const box = $('#msgs'); box.scrollTop = box.scrollHeight;
+      await loadConvs(); drawList();
+    } catch (x) { err.textContent = x.message; }
+    btn.disabled = false; txt.focus();
+  };
+  $('#thread').addEventListener('submit', e => { e.preventDefault(); send(); });
+  $('#thread').addEventListener('keydown', e => { if (e.target.id === 'txt' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+
+  /* Near real time: check for new messages every few seconds while the page is visible */
+  const tick = async () => {
+    if (document.hidden) return;
+    try {
+      await loadConvs(); drawList();
+      if (active && meta) {
+        const r = await Api.thread(active, lastId);
+        if (r.messages.length) {
+          const box = $('#msgs'); if (!box) return;
+          const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+          const nm = $('#nomsg'); if (nm) nm.remove();
+          box.insertAdjacentHTML('beforeend', r.messages.map(bubble).join('')); lastId = r.messages[r.messages.length - 1].id;
+          if (atBottom) box.scrollTop = box.scrollHeight;
+        }
+        if (r.meta && r.meta.canSend !== meta.canSend) await open(active); // e.g. the student withdrew
+      }
+      App.refreshUnread();
+    } catch { /* keep trying on the next tick */ }
+  };
+  timer = setInterval(tick, 5000);
+  window.addEventListener('pagehide', () => clearInterval(timer));
+
+  try { await loadTargets(); await loadConvs(); drawList(); }
+  catch (e) { $('#chat').innerHTML = empty('Could not load your messages', esc(e.message)); clearInterval(timer); return; }
+  if (active) open(active); else drawThread([]);
 };
 
 Pages.notifications = () => {

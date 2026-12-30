@@ -101,7 +101,7 @@ Pages.applications = async () => {
         const i = a.internship, done = ['selected','rejected','withdrawn'].includes(a.status);
         return `<tr><td data-label="Internship"><b>${esc(i.title)}</b>${i.deleted ? ' <span class="badge">Removed</span>' : ''}<br><span class="mono">${esc(payLabel(i))}</span></td><td data-label="Company">${esc(i.company.name)}</td><td data-label="Applied">${App.fmtDate(a.appliedAt)}</td>
         <td data-label="Status">${statusTag(a.status)}</td><td data-label="Last update">${App.fmtDate(a.updatedAt)}</td><td data-label="Interview">${a.interviewAt ? fmtTime(a.interviewAt) : '-'}</td>
-        <td data-label="Actions">${i.deleted ? '' : `<a class="btn btn-sm" href="internship-details.html?id=${i.id}">View details</a> `}${done ? '' : `<button class="btn btn-sm btn-ghost" data-withdraw="${a.id}">Withdraw</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+        <td data-label="Actions">${i.deleted ? '' : `<a class="btn btn-sm" href="internship-details.html?id=${i.id}">View details</a> `}${a.status !== 'withdrawn' ? `<a class="btn btn-sm btn-ghost" href="messages.html?app=${a.id}">Message</a> ` : ''}${done ? '' : `<button class="btn btn-sm btn-ghost" data-withdraw="${a.id}">Withdraw</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
   };
   $('#f').addEventListener('input', draw); $('#f').addEventListener('submit', e => e.preventDefault());
   $('#out').addEventListener('click', async e => {

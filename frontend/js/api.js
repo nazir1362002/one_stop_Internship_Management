@@ -62,6 +62,11 @@ const Api = (() => {
     withdraw: id => req(`/applications/${id}/withdraw`, { method: 'PATCH' }),
     companyApplications: params => req('/applications/company' + qsOf(params)),
     setStatus: (id, status, interviewAt) => req(`/applications/${id}/status`, { method: 'PATCH', body: { status, interviewAt } }),
-    openResume
+    openResume,
+    // messaging (Module 3)
+    conversations: () => req('/messages/conversations'),
+    thread: (appId, after) => req(`/messages/application/${appId}` + qsOf({ after })),
+    sendMessage: (appId, text) => req(`/messages/application/${appId}`, { method: 'POST', body: { text } }),
+    unreadCount: () => req('/messages/unread-count')
   };
 })();
