@@ -12,6 +12,7 @@ const { HttpError, asyncHandler, isValidId, str, escapeRegex, todayStr, nowLocal
 const { validateApplication } = require('../validators');
 const { applicationOut } = require('../serializers');
 const { protect, requireRole, requireCompany } = require('../middleware/auth');
+const { notifyUsers, companyStaffIds, statusText } = require('../services/notify');
 
 const router = express.Router();
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads', 'resumes');
@@ -75,6 +76,12 @@ router.post('/', protect, requireRole('student'), upload.single('resume'), async
     if (file) user.resume = resume;
     await user.save();
 
+    // FR-46: tell the company's staff that a new application arrived
+    await notifyUsers(await companyStaffIds(internship.company._id), {
+      type: 'received', text: `New applicant: ${data.name} for ${internship.title}.`,
+      link: `manage-applicants.html?internship=${internship._id}`, application: app._id
+    });
+
     app.internship = internship;
     res.status(201).json({ application: applicationOut(app), user: user.toClient() });
   } catch (err) {
@@ -96,6 +103,10 @@ router.patch('/:id/withdraw', protect, requireRole('student'), asyncHandler(asyn
   if (['selected', 'rejected', 'withdrawn'].includes(app.status)) throw new HttpError(400, 'This application can no longer be withdrawn.');
   app.status = 'withdrawn'; app.interviewAt = null; app.history.push({ status: 'withdrawn', at: new Date() });
   await app.save();
+  await notifyUsers(await companyStaffIds(app.company), {
+    type: 'status', text: `${req.user.name} withdrew the application for ${app.internship.title}.`,
+    link: `manage-applicants.html?internship=${app.internship._id}`, application: app._id
+  });
   res.json({ application: applicationOut(app) });
 }));
 
@@ -131,8 +142,17 @@ router.patch('/:id/status', recruiterOnly, asyncHandler(async (req, res) => {
     }
     interviewAt = interviewAt.slice(0, 16);
   }
+  const changed = app.status !== status || status === 'interview'; // an interview can be rescheduled
   app.status = status; app.interviewAt = interviewAt; app.history.push({ status, at: new Date() });
   await app.save();
+  // FR-45: tell the student about the new status or the interview details
+  if (changed) {
+    await notifyUsers([app.student], {
+      type: status === 'interview' ? 'interview' : 'status',
+      text: statusText({ title: app.internship.title, company: app.internship.company.name, status, interviewAt }),
+      link: 'applications.html', application: app._id
+    });
+  }
   res.json({ application: applicationOut(app, { withApplicant: true }) });
 }));
 

@@ -16,16 +16,21 @@ const App = (() => {
     const s = Store.read('session');
     return s && s.token && s.user ? s.user : null;
   };
-  const unreadCount = u => u ? Store.read('notifications', []).filter(n => n.userId === u.id && !n.read).length : 0;
 
-  /* Unread message count shown next to "Messages" in the navigation bar (FR-45) */
+  /* Unread counts for "Messages" and "Alerts" in the navigation bar (FR-45). A toast appears when a new alert arrives. */
+  let lastAlerts = null;
+  const setBadge = (id, count) => {
+    const b = document.getElementById(id);
+    if (b) { b.textContent = count; b.hidden = !count; b.setAttribute('aria-label', `${count} unread`); }
+  };
   async function refreshUnread() {
     const u = session(); if (!u || u.role === 'admin' || typeof Api === 'undefined') return;
     try {
-      const { count } = await Api.unreadCount();
-      const b = document.getElementById('msg-count');
-      if (b) { b.textContent = count; b.hidden = !count; b.setAttribute('aria-label', `${count} unread messages`); }
-    } catch { /* the badge is optional */ }
+      const [m, n] = await Promise.all([Api.unreadCount(), Api.notificationCount()]);
+      setBadge('msg-count', m.count); setBadge('alert-count', n.count);
+      if (lastAlerts !== null && n.count > lastAlerts) toast('You have a new notification.', 'info');
+      lastAlerts = n.count;
+    } catch { /* the badges are optional */ }
   }
 
   function renderNav() {
@@ -33,11 +38,10 @@ const App = (() => {
     const u = session(), here = location.pathname.split('/').pop() || 'index.html';
     const dash = u ? { student:'student-dashboard.html', recruiter:'recruiter-dashboard.html', admin:'admin-dashboard.html' }[u.role] : null;
     const items = LINKS.map(([h,t]) => `<li><a href="${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a></li>`).join('');
-    const n = unreadCount(u);
     const auth = u
       ? `<li class="sep" aria-hidden="true"></li><li><a href="${dash}" ${here === dash ? 'aria-current="page"' : ''}>Dashboard</a></li>
          ${u.role !== 'admin' ? `<li><a href="messages.html" ${here === 'messages.html' ? 'aria-current="page"' : ''}>Messages<span class="nav-count" id="msg-count" hidden></span></a></li>` : ''}
-         <li><a href="notifications.html">Alerts${n ? `<span class="nav-count" aria-label="${n} unread">${n}</span>` : ''}</a></li>
+         ${u.role !== 'admin' ? `<li><a href="notifications.html" ${here === 'notifications.html' ? 'aria-current="page"' : ''}>Alerts<span class="nav-count" id="alert-count" hidden></span></a></li>` : ''}
          <li><button class="btn btn-sm btn-ghost" id="logout-btn">Log out</button></li>`
       : `<li class="sep" aria-hidden="true"></li><li><a class="btn btn-sm btn-ghost" href="login.html">Log in</a></li><li><a class="btn btn-sm btn-primary" href="register.html">Sign up</a></li>`;
     el.innerHTML = `<nav class="navbar" aria-label="Main"><div class="container nav-inner">
@@ -104,6 +108,7 @@ const App = (() => {
 
   document.addEventListener('DOMContentLoaded', () => {
     Store.init(); renderNav(); renderFooter();
+    if (session()) setInterval(refreshUnread, 20000); // keep the badges fresh on every page
     const fn = Pages[document.body.dataset.page];
     // Page renderers may be async (they call the API). Show a friendly message instead of a blank page on failure.
     if (fn) Promise.resolve().then(fn).catch(err => {

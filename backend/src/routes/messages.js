@@ -5,6 +5,8 @@ const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const { HttpError, asyncHandler, isValidId } = require('../utils');
 const { validateMessage } = require('../validators');
+const Notification = require('../models/Notification');
+const { notifyUsers, companyStaffIds } = require('../services/notify');
 const { protect, requireRole, requireCompany } = require('../middleware/auth');
 
 const router = express.Router();
@@ -74,6 +76,8 @@ router.get('/unread-count', asyncHandler(async (req, res) => {
 router.get('/application/:id', asyncHandler(async (req, res) => {
   const app = await loadApplication(req);
   const meta = metaOf(app, req.user);
+  // Reading the chat also clears its "new message" notification
+  await Notification.updateMany({ user: req.user._id, application: app._id, type: 'message', read: false }, { $set: { read: true } });
   const conv = await Conversation.findOne({ application: app._id });
   if (!conv) return res.json({ meta, messages: [] });
 
@@ -105,6 +109,14 @@ router.post('/application/:id', sendLimiter, asyncHandler(async (req, res) => {
     $set: { lastMessage: { text: data.text.slice(0, 120), at: msg.createdAt, from: roleOf(req.user) } },
     $inc: { [`unread.${other}`]: 1 }
   });
+  // FR-45: notify the other side (one unread notification per conversation, refreshed by newer messages)
+  const title = app.internship ? app.internship.title : 'an internship';
+  const link = `messages.html?app=${app._id}`;
+  if (req.user.role === 'student') {
+    await notifyUsers(await companyStaffIds(app.company._id), { type: 'message', text: `New message from ${req.user.name} about ${title}.`, link, application: app._id, dedupe: true });
+  } else {
+    await notifyUsers([app.student._id], { type: 'message', text: `New message from ${app.company.name} about ${title}.`, link, application: app._id, dedupe: true });
+  }
   res.status(201).json({ message: messageOut(msg) });
 }));
 

@@ -9,6 +9,7 @@ const Internship = require('./models/Internship');
 const Application = require('./models/Application');
 const Conversation = require('./models/Conversation');
 const Message = require('./models/Message');
+const Notification = require('./models/Notification');
 const { ymd } = require('./utils');
 
 const PASSWORD = 'demo1234';
@@ -26,7 +27,7 @@ const T = {
 
 (async () => {
   await mongoose.connect(config.mongoUri);
-  await Promise.all([User, Company, Internship, Application, Conversation, Message].map(m => m.deleteMany({})));
+  await Promise.all([User, Company, Internship, Application, Conversation, Message, Notification].map(m => m.deleteMany({})));
 
   const [c1, c2, c3, c4] = await Company.create([
     { name: 'Paperplane Studio', initials: 'PS', color: '#e5412d', verified: true, about: 'A fictional design studio making playful brand work for local businesses.' },
@@ -109,6 +110,20 @@ const T = {
   ], { student: 0, company: 1 });
   void [i3, i6, i7, i8];
 
+  /* Demo notifications (written straight to the collection so they can carry past dates) */
+  const note = (user, type, text, link, application, mins, read = false) => {
+    const d = ago(mins); return { user: user._id, type, text, link, application: application ? application._id : null, read, createdAt: d, updatedAt: d, __v: 0 };
+  };
+  await Notification.collection.insertMany([
+    note(maya, 'message', 'New message from Greenbyte Labs about Frontend Developer Intern.', `messages.html?app=${apps[1]._id}`, apps[1], 20),
+    note(maya, 'interview', 'Interview invitation: Frontend Developer Intern at Greenbyte Labs. Check the date on My Applications.', 'applications.html', apps[1], 180),
+    note(maya, 'status', 'Your Brand Design Intern application at Paperplane Studio is now Under Review.', 'applications.html', apps[0], 1500),
+    note(jordan, 'message', 'New message from Arjun Das about UX Research Intern.', `messages.html?app=${apps[5]._id}`, apps[5], 45),
+    note(jordan, 'received', 'New applicant: Lina Chowdhury for Motion Graphics Intern.', `manage-applicants.html?internship=${i4._id}`, apps[6], 300),
+    note(jordan, 'received', 'New applicant: Arjun Das for Brand Design Intern.', `manage-applicants.html?internship=${i1._id}`, apps[2], 1200, true),
+    note(priya, 'received', 'New applicant: Sam Karim for Data Analyst Intern.', `manage-applicants.html?internship=${i5._id}`, apps[7], 600)
+  ]);
+
   console.log('Seed complete.\n');
   console.log('Demo logins (password for all: ' + PASSWORD + ')');
   console.log('  Student   student@demo.test   (Maya Rahman, has 2 applications)');
@@ -116,5 +131,6 @@ const T = {
   console.log('  Recruiter priya@demo.test     (Priya Nair, Greenbyte Labs)');
   console.log('  Admin     admin@demo.test');
   console.log('\nMessages: Maya has 1 unread reply from Greenbyte; Jordan has 1 unread question from Arjun.');
+  console.log('Notifications: Maya has 3 unread, Jordan has 2 unread, Priya has 1 unread.');
   await mongoose.disconnect();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -67,6 +67,12 @@ const Api = (() => {
     conversations: () => req('/messages/conversations'),
     thread: (appId, after) => req(`/messages/application/${appId}` + qsOf({ after })),
     sendMessage: (appId, text) => req(`/messages/application/${appId}`, { method: 'POST', body: { text } }),
-    unreadCount: () => req('/messages/unread-count')
+    unreadCount: () => req('/messages/unread-count'),
+    // notifications (Module 4)
+    notifications: () => req('/notifications'),
+    notificationCount: () => req('/notifications/unread-count'),
+    markNotificationRead: id => req(`/notifications/${id}/read`, { method: 'PATCH' }),
+    markAllNotificationsRead: () => req('/notifications/read-all', { method: 'POST' }),
+    clearNotifications: () => req('/notifications', { method: 'DELETE' })
   };
 })();

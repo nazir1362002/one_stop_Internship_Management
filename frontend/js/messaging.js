@@ -98,23 +98,48 @@ Pages.messages = async () => {
   if (active) open(active); else drawThread([]);
 };
 
-Pages.notifications = () => {
+/* ---------- Notifications (FR-45, FR-46): stored in the database, one list per user ---------- */
+Pages.notifications = async () => {
   const u = App.requireRole(); if (!u) return;
-  const role = u.role;
-  const label = { received:'Application received', status:'Status updated', interview:'Interview invitation', deadline:'Upcoming deadline', match:'New match' };
-  $('#main').innerHTML = pageHead('Notifications', 'Demo notifications saved in your browser.', role) +
-    `<div class="actions" style="margin-bottom:1rem"><button class="btn btn-sm" id="all">Mark all as read</button><button class="btn btn-sm btn-ghost" id="clear">Clear notifications</button></div><div id="out"></div>`;
-  const mineN = () => Db.list('notifications').filter(n => n.userId === u.id);
-  const save = fn => { const all = Db.list('notifications'); fn(all); Store.write('notifications', all); draw(); App.renderNav(); };
+  if (u.role === 'admin') { $('#main').innerHTML = empty('No notifications for administrators', 'Notifications are sent to students and companies.', 'admin-dashboard.html', 'Back to admin'); return; }
+  const role = u.role === 'student' ? 'student' : 'recruiter';
+  const label = { received: 'New applicant', status: 'Status updated', interview: 'Interview invitation', message: 'New message' };
+  const safeLink = l => /^[\w-]+\.html(\?[\w=&%-]+)?$/.test(l || '') ? l : ''; // only pages of this site
+  let items = [];
+
+  $('#main').innerHTML = pageHead('Notifications', role === 'student' ? 'Updates about your applications, interviews and messages.' : 'New applicants, withdrawals and messages from students.', role) +
+    `<div class="actions" style="margin-bottom:1rem"><button class="btn btn-sm" id="all">Mark all as read</button><button class="btn btn-sm btn-ghost" id="clear">Clear notifications</button></div><div id="out"><div class="skeleton" style="height:90px"></div></div>`;
+
   const draw = () => {
-    const n = mineN();
-    $('#out').innerHTML = n.length ? `<ul class="list-plain">${n.map(x => `<li class="card card-flat note-item ${x.read ? '' : 'unread'}"><div><span class="badge">${label[x.type] || 'Update'}</span>${x.read ? '' : ' <b class="mono">NEW</b>'}<p style="margin:.4rem 0 0">${esc(x.text)}</p><span class="mono">${fmtTime(x.at)}</span></div>${x.read ? '' : `<button class="btn btn-sm btn-ghost" data-read="${x.id}">Mark read</button>`}</li>`).join('')}</ul>` : empty('You are all caught up', 'New updates will show up here.');
+    $('#out').innerHTML = items.length ? `<ul class="list-plain">${items.map(x => {
+      const link = safeLink(x.link);
+      return `<li class="card card-flat note-item ${x.read ? '' : 'unread'}"><div><span class="badge">${label[x.type] || 'Update'}</span>${x.read ? '' : ' <b class="mono">NEW</b>'}<p style="margin:.4rem 0 0">${esc(x.text)}</p><span class="mono">${fmtTime(x.at)}</span></div>
+        <div class="actions" style="margin:0;padding:0">${link ? `<a class="btn btn-sm" href="${link}" data-open="${x.id}">View</a>` : ''}${x.read ? '' : `<button class="btn btn-sm btn-ghost" data-read="${x.id}">Mark read</button>`}</div></li>`; }).join('')}</ul>`
+      : empty('You are all caught up', 'New updates will show up here.');
   };
-  $('#out').addEventListener('click', e => { const b = e.target.closest('[data-read]'); if (b) save(all => { all.find(x => x.id === b.dataset.read).read = true; }); });
-  $('#all').addEventListener('click', () => { save(all => all.forEach(x => { if (x.userId === u.id) x.read = true; })); App.toast('All marked as read.'); });
-  $('#clear').addEventListener('click', async () => {
-    if (!mineN().length) return;
-    if (await App.confirmDialog('Clear all notifications?', 'This removes them from this demo.', 'Clear')) { Store.write('notifications', Db.list('notifications').filter(x => x.userId !== u.id)); draw(); App.renderNav(); App.toast('Notifications cleared.', 'info'); }
+  const load = async () => { items = (await Api.notifications()).notifications; };
+  const refresh = async () => { try { await load(); draw(); App.refreshUnread(); } catch (e) { App.toast(e.message, 'error'); } };
+
+  $('#out').addEventListener('click', async e => {
+    const open = e.target.closest('[data-open]'), rd = e.target.closest('[data-read]');
+    try {
+      if (open) { // mark it read, then follow the link
+        const x = items.find(n => n.id === open.dataset.open);
+        if (x && !x.read) { e.preventDefault(); await Api.markNotificationRead(x.id); location.href = open.getAttribute('href'); }
+      } else if (rd) { await Api.markNotificationRead(rd.dataset.read); await refresh(); }
+    } catch (err) { App.toast(err.message, 'error'); }
   });
-  draw();
+  $('#all').addEventListener('click', async () => {
+    try { await Api.markAllNotificationsRead(); await refresh(); App.toast('All marked as read.'); } catch (err) { App.toast(err.message, 'error'); }
+  });
+  $('#clear').addEventListener('click', async () => {
+    if (!items.length) return;
+    if (!await App.confirmDialog('Clear all notifications?', 'This permanently removes them.', 'Clear')) return;
+    try { await Api.clearNotifications(); await refresh(); App.toast('Notifications cleared.', 'info'); } catch (err) { App.toast(err.message, 'error'); }
+  });
+
+  try { await load(); draw(); App.refreshUnread(); }
+  catch (e) { $('#out').innerHTML = empty('Could not load notifications', esc(e.message)); return; }
+  const timer = setInterval(() => { if (!document.hidden) refresh(); }, 10000); // new notifications appear without a refresh
+  window.addEventListener('pagehide', () => clearInterval(timer));
 };
