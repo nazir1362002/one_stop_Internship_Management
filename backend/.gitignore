@@ -2,3 +2,5 @@ node_modules
 .env
 uploads/resumes/*
 !uploads/resumes/.gitkeep
+uploads/verification/*
+!uploads/verification/.gitkeep

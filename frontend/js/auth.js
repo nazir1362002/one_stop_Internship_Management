@@ -58,7 +58,7 @@ Pages.login = () => {
 Pages.register = () => {
   const m = $('#main'), role0 = qs.get('role') === 'company' ? 'recruiter' : 'student';
   m.innerHTML = `<div class="auth"><div class="card"><h1 class="h1-sm">Create account</h1>
-    <p class="notice">University project: do not use a password you use anywhere else. Company accounts start as "Verification pending".</p>
+    <p class="notice">University project: do not use a password you use anywhere else. A company account can only post internships after an administrator approves the documents you send.</p>
     <form id="f" novalidate style="margin-top:1rem">
       <fieldset class="seg" style="border:0;padding:0"><legend class="sr-only">Account type</legend>
         <label><input type="radio" name="role" value="student" ${role0 === 'student' ? 'checked' : ''}> Student</label>
@@ -82,7 +82,7 @@ Pages.register = () => {
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const d = await Api.register({ role, name, email, company: co, password: f.password.value, confirm: f.confirm.value });
-      startSession(d); App.toast('Account created.'); setTimeout(() => location.href = dashFor(d.user), 600);
+      startSession(d); App.toast(d.user.role === 'recruiter' ? 'Account created. Now upload your company documents.' : 'Account created.'); setTimeout(() => location.href = d.user.role === 'recruiter' ? 'company-verification.html' : dashFor(d.user), 700);
     } catch (err) { btn.disabled = false; showServerErrors(f, err); }
   });
 };

@@ -23,10 +23,115 @@ function candidateModal(a) {
   if (rb) rb.addEventListener('click', async () => { try { await Api.openResume(a.id, a.resumeName); } catch (e) { d.querySelector('#rerr').textContent = e.message; } });
 }
 
+/* ---------- Company approval gate (SRS NFR-04) ----------
+   A company must be approved by an administrator before it can post internships, see applicants or message
+   students. The server enforces this; these helpers show the company what to do instead of an error. */
+function verificationNotice(co) {
+  const st = co.verificationStatus || 'unverified';
+  const box = (title, text, extra, btn) => `<div class="card gate"><h2>${title}</h2><p>${text}</p>${extra || ''}<p style="margin:0"><a class="btn btn-primary" href="company-verification.html">${btn}</a></p></div>`;
+  if (st === 'pending') return box('Waiting for admin approval', 'Your documents were submitted and an administrator is reviewing them. You will get an alert as soon as there is a decision. Until then you cannot post internships, review applicants or send messages.', '', 'View my submission');
+  if (st === 'rejected') return box('Your company was not approved', 'An administrator reviewed your documents and could not approve them.', `<p class="notice notice-danger"><b>Reason:</b> ${esc(co.rejectionReason || 'No reason was given.')}</p>`, 'Fix documents and submit again');
+  return box('Verify your company to get started', 'Your company account is created, but you cannot post internships, review applicants or send messages until an administrator approves it. Upload your company documents (for example the trade licence) and submit them for review.', '', 'Upload documents');
+}
+async function requireApproved() {
+  if (!App.requireRole('recruiter')) return null;
+  const u = await App.freshUser();
+  if (!u) { location.href = 'login.html'; return null; }
+  const co = u.company;
+  if (co && co.verificationStatus === 'approved') return u;
+  $('#main').innerHTML = pageHead('', '', 'recruiter') + verificationNotice(co || {});
+  return null;
+}
+
+/* ---------- Company verification page (UC-02, UC-16): upload documents, then submit for review ---------- */
+Pages.verification = async () => {
+  if (!App.requireRole('recruiter')) return;
+  const main = $('#main');
+  let v, company = {};
+  const kb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+  const load = async () => { const r = await Api.companyVerification(); v = r.verification; company = r.company; await App.freshUser(); App.renderNav(); };
+  const pill = { unverified: ['status', 'Not submitted'], pending: ['status status-review', 'Waiting for review'], approved: ['status status-selected', 'Approved'], rejected: ['status status-rejected', 'Not approved'] };
+  const msg = {
+    unverified: 'Upload your company documents, fill in the details below and submit them. An administrator reviews them and approves or rejects your company.',
+    pending: 'Your documents were submitted. An administrator is reviewing them. You will get an alert when there is a decision.',
+    approved: 'Your company is approved. You can post internships, review applicants and message students.',
+    rejected: 'An administrator could not approve your company. Correct the problem below and submit again.'
+  };
+  const draw = () => {
+    const [cls, label] = pill[v.status] || pill.unverified, d = v.details;
+    main.innerHTML = pageHead('Company verification', `${esc(company.name || '')}: an administrator must approve your company before you can post internships.`, 'recruiter') +
+    `<div class="card" style="margin-bottom:1.25rem"><div class="row-between"><h2 style="margin:0">Status</h2><span class="${cls}">${label}</span></div>
+      <p style="margin:.75rem 0 0">${msg[v.status]}</p>
+      ${v.status === 'rejected' ? `<p class="notice notice-danger" style="margin-top:.75rem"><b>Reason from the administrator:</b> ${esc(v.rejectionReason || 'No reason was given.')}</p>` : ''}
+      ${v.status === 'approved' ? '<p style="margin:.75rem 0 0"><a class="btn btn-primary" href="post-internship.html">Post an internship</a> <a class="btn btn-ghost" href="recruiter-dashboard.html">Go to dashboard</a></p>' : ''}
+      ${v.submittedAt ? `<p class="hint" style="margin-top:.6rem">Submitted on ${fmtTime(v.submittedAt)}${v.reviewedAt ? `, reviewed on ${fmtTime(v.reviewedAt)}` : ''}.</p>` : ''}</div>
+    <div class="card" style="margin-bottom:1.25rem"><h2>Documents (${v.documents.length} of ${v.maxDocuments})</h2>
+      ${v.documents.length ? `<ul class="list-plain">${v.documents.map(x => `<li class="row-between"><span><b>${esc(x.docType)}</b><br><span class="mono">${esc(x.name)}, ${kb(x.size)}, uploaded ${fmtTime(x.uploadedAt)}</span></span>
+        <span class="actions" style="margin:0;padding:0"><button class="btn btn-sm" data-dl="${x.id}" data-name="${esc(x.name)}">Download</button>${v.canEdit ? `<button class="btn btn-sm btn-danger" data-rm="${x.id}">Remove</button>` : ''}</span></li>`).join('')}</ul>` : '<p class="mono">No documents yet.</p>'}
+      <div class="error-msg" id="doc-err" role="alert"></div>
+      ${v.canEdit && v.documents.length < v.maxDocuments ? `<form id="uf" novalidate style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)"><div class="grid grid-2">
+        ${fld('docType','Type of document',{options:v.docTypes,placeholder:'Choose one'})}
+        <div class="field"><label for="document">File (PDF, JPG or PNG, max 5 MB)</label><input id="document" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="document-err"><div class="error-msg" id="document-err" role="alert"></div></div></div>
+        <button class="btn" type="submit">Upload document</button></form>` : ''}</div>
+    <div class="card"><h2>Company details</h2>
+      ${v.canEdit ? `<form id="sf" novalidate><div class="grid grid-2">${fld('registrationNumber','Trade licence or registration number',{value:d.registrationNumber})}${fld('phone','Office phone number',{value:d.phone})}</div>
+        ${fld('address','Office address',{value:d.address})}${fld('website','Website',{req:false,value:d.website,hint:'Starts with https://'})}
+        <div class="error-msg" id="submit-err" role="alert"></div>
+        <button class="btn btn-primary" type="submit">Submit for review</button> <span class="hint">An administrator will receive your documents and details.</span></form>`
+      : `<ul class="list-plain"><li>Registration number: ${esc(d.registrationNumber || '-')}</li><li>Phone: ${esc(d.phone || '-')}</li><li>Address: ${esc(d.address || '-')}</li><li>Website: ${esc(d.website || '-')}</li></ul>`}</div>`;
+    bind();
+  };
+  const bind = () => {
+    main.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', async () => { try { await Api.downloadMyDoc(b.dataset.dl, b.dataset.name); } catch (e) { App.toast(e.message, 'error'); } }));
+    main.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', async () => {
+      if (!await App.confirmDialog('Remove this document?', 'You can upload it again later.', 'Remove')) return;
+      try { await Api.deleteVerificationDoc(b.dataset.rm); await load(); draw(); App.toast('Document removed.', 'info'); } catch (e) { App.toast(e.message, 'error'); }
+    }));
+    const uf = $('#uf');
+    if (uf) uf.addEventListener('submit', async e => {
+      e.preventDefault(); clearErrs(uf); $('#doc-err').textContent = ''; let ok = true;
+      const file = uf.elements.document.files[0], type = uf.elements.docType.value;
+      if (!type) { setErr(uf, 'docType', 'Choose the type of document.'); ok = false; }
+      if (!file) { setErr(uf, 'document', 'Please choose a file.'); ok = false; }
+      else if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) { setErr(uf, 'document', 'Documents must be PDF, JPG or PNG files.'); ok = false; }
+      else if (file.size > 5 * 1024 * 1024) { setErr(uf, 'document', 'The file is larger than 5 MB.'); ok = false; }
+      if (!ok) return;
+      const fd = new FormData(); fd.append('docType', type); fd.append('document', file);
+      const btn = uf.querySelector('[type=submit]'); btn.disabled = true;
+      try { await Api.uploadVerificationDoc(fd); await load(); draw(); App.toast('Document uploaded.'); }
+      catch (err) { btn.disabled = false; Object.entries(err.errors || {}).forEach(([k, m]) => setErr(uf, k, m)); $('#doc-err').textContent = err.message; }
+    });
+    const sf = $('#sf');
+    if (sf) sf.addEventListener('submit', async e => {
+      e.preventDefault(); clearErrs(sf); $('#submit-err').textContent = ''; let ok = true;
+      const val = n => sf.elements[n].value.trim(), bad = (n, m) => { setErr(sf, n, m); ok = false; };
+      if (val('registrationNumber').length < 3) bad('registrationNumber', 'Enter your trade licence or registration number.');
+      if (!/^[+()\d\s-]{7,20}$/.test(val('phone'))) bad('phone', 'Enter a valid phone number.');
+      if (val('address').length < 5) bad('address', 'Enter your office address.');
+      if (val('website') && !/^https?:\/\/\S+\.\S+$/.test(val('website'))) bad('website', 'The website must start with http:// or https://');
+      if (!v.documents.length) { $('#submit-err').textContent = 'Upload at least one document first.'; ok = false; }
+      if (!ok) return;
+      const btn = sf.querySelector('[type=submit]'); btn.disabled = true;
+      try {
+        await Api.submitVerification({ registrationNumber: val('registrationNumber'), phone: val('phone'), address: val('address'), website: val('website') });
+        await load(); draw(); App.toast('Submitted. An administrator will review your documents.'); window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) { btn.disabled = false; Object.entries(err.errors || {}).forEach(([k, m]) => setErr(sf, k, m)); $('#submit-err').textContent = err.message; }
+    });
+  };
+  try { await load(); draw(); }
+  catch (e) { main.innerHTML = pageHead('Company verification', '', 'recruiter') + empty('Could not load this page', esc(e.message)); }
+};
+
 /* ---------- Module 1: recruiter dashboard + "My Internships" (UC-11, FR-33 to FR-35) ---------- */
 Pages.rdash = async () => {
-  const u = App.requireRole('recruiter'); if (!u) return;
+  if (!App.requireRole('recruiter')) return;
   const main = $('#main');
+  const me = await App.freshUser(); if (!me) { location.href = 'login.html'; return; }
+  if (!me.company || me.company.verificationStatus !== 'approved') { // locked until an administrator approves the company
+    const co = me.company || { name: 'Your company', initials: '?', color: '#777' };
+    main.innerHTML = pageHead('', '', 'recruiter') + `<div class="job-head" style="margin-bottom:1.5rem">${mark(co, 'lg')}<div><h1 class="h1-sm" style="margin:0">${esc(co.name)}</h1><p style="margin:0"><span class="badge badge-hybrid">Not verified yet</span></p></div></div>` + verificationNotice(co);
+    return;
+  }
   let data, apps;
   const loadAll = async () => {
     [data, apps] = await Promise.all([Api.myInternships(), Api.companyApplications({}).then(r => r.applications)]);
@@ -44,7 +149,7 @@ Pages.rdash = async () => {
     <div class="card" style="margin-bottom:1.5rem"><h2 style="font-size:1.3rem">My internships</h2>
       ${ls.length ? `<div class="table-wrap"><table class="apps"><thead><tr><th>Title</th><th>Pay</th><th>Deadline</th><th>Status</th><th>Applications</th><th>Actions</th></tr></thead><tbody>${ls.map(i => `<tr>
         <td data-label="Title"><a href="internship-details.html?id=${i.id}"><b>${esc(i.title)}</b></a></td><td data-label="Pay">${esc(payLabel(i))}</td>
-        <td data-label="Deadline">${App.fmtDate(i.deadline)}</td><td data-label="Status"><span class="badge ${i.closed ? '' : 'badge-paid'}">${i.closed ? (i.deadline < today ? 'Closed (deadline)' : 'Closed') : 'Open'}</span></td>
+        <td data-label="Deadline">${App.fmtDate(i.deadline)}</td><td data-label="Status">${i.hidden ? `<span class="badge badge-onsite">Hidden by admin</span><br><span class="mono">${esc(i.moderationReason)}</span>` : `<span class="badge ${i.closed ? '' : 'badge-paid'}">${i.closed ? (i.deadline < today ? 'Closed (deadline)' : 'Closed') : 'Open'}</span>`}</td>
         <td data-label="Applications"><a href="manage-applicants.html?internship=${i.id}">${i.applicationCount}</a></td>
         <td data-label="Actions"><a class="btn btn-sm btn-ghost" href="post-internship.html?edit=${i.id}">Edit</a>
           ${i.status === 'open' ? `<button class="btn btn-sm" data-close="${i.id}">Close</button>` : `<button class="btn btn-sm btn-green" data-reopen="${i.id}">Reopen</button>`}
@@ -68,7 +173,7 @@ Pages.rdash = async () => {
 
 /* ---------- Module 1: post / edit internship (UC-10, FR-29 to FR-32) ---------- */
 Pages.post = async () => {
-  const u = App.requireRole('recruiter'); if (!u) return;
+  const u = await requireApproved(); if (!u) return;
   const editId = qs.get('edit'); let ex = null;
   if (editId) {
     try { ex = (await Api.getInternship(editId)).internship; if (ex.companyId !== u.companyId) throw new Error('forbidden'); }
@@ -120,7 +225,7 @@ Pages.post = async () => {
 
 /* ---------- Applicants (UC-12, UC-13): the link between the two modules ---------- */
 Pages.applicants = async () => {
-  const u = App.requireRole('recruiter'); if (!u) return;
+  const u = await requireApproved(); if (!u) return;
   const only = qs.get('internship') || '';
   $('#main').innerHTML = pageHead('Manage applicants', 'Changing a status here updates what the student sees on My Applications.', 'recruiter') +
     `${only ? '<p class="notice" style="margin-bottom:1rem">Showing applicants for one internship. <a href="manage-applicants.html">Show all</a></p>' : ''}
@@ -168,30 +273,3 @@ Pages.applicants = async () => {
   catch (err) { $('#out').innerHTML = empty('Could not load applicants', esc(err.message)); }
 };
 
-Pages.admin = () => {
-  const u = App.requireRole('admin'); if (!u) return;
-  const render = () => {
-    const users = Db.list('users'), cos = Db.list('companies'), ints = Db.list('internships').filter(i => !i.removed), reps = Db.list('reports').filter(r => ints.some(i => i.id === r.internshipId));
-    const pending = cos.filter(c => c.verified === false), apps = Db.list('applications');
-    $('#main').innerHTML = pageHead('Admin dashboard', 'Simulated moderation tools using sample data only.', 'admin') +
-    `<p class="notice" style="margin-bottom:1rem">Demo only: these controls change data in your browser, nothing else.</p>
-    <div class="stat-row"><div class="stat"><b>${users.filter(x => x.role === 'student').length}</b><span>Students</span></div><div class="stat"><b>${cos.length}</b><span>Companies</span></div><div class="stat"><b>${ints.length}</b><span>Listings</span></div>
-      <div class="stat"><b>${pending.length}</b><span>Pending verification</span></div><div class="stat"><b>${reps.length}</b><span>Reported listings</span></div></div>
-    <div class="grid grid-2" style="margin-bottom:1.5rem"><div class="card"><h2 style="font-size:1.3rem">Company verification</h2>${pending.length ? `<ul class="list-plain">${pending.map(c => `<li class="row-between"><span>${esc(c.name)}</span><span><button class="btn btn-sm btn-green" data-v="${c.id}">Approve</button> <button class="btn btn-sm btn-danger" data-x="${c.id}">Decline</button></span></li>`).join('')}</ul>` : '<p class="mono">No pending requests.</p>'}</div>
-      <div class="card"><h2 style="font-size:1.3rem">Reported listings</h2>${reps.length ? `<ul class="list-plain">${reps.map(r => `<li><b>${esc(Db.internship(r.internshipId).title)}</b><br>${esc(r.reason)}<br><button class="btn btn-sm btn-danger" data-rm="${r.id}">Remove listing</button> <button class="btn btn-sm btn-ghost" data-dis="${r.id}">Dismiss report</button></li>`).join('')}</ul>` : '<p class="mono">No reports. Nice.</p>'}</div></div>
-    <div class="card" style="margin-bottom:1.5rem"><h2 style="font-size:1.3rem">User management</h2><div class="table-wrap"><table class="apps"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>${users.map(x => `<tr><td data-label="Name">${esc(x.name)}</td><td data-label="Email">${esc(x.email)}</td><td data-label="Role">${x.role}</td><td data-label="Status">${x.suspended ? 'Suspended' : 'Active'}</td><td data-label="Action">${x.role === 'admin' ? '-' : `<button class="btn btn-sm btn-ghost" data-su="${x.id}">${x.suspended ? 'Reactivate' : 'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div></div>
-    <div class="grid grid-2"><div class="card"><h2 style="font-size:1.3rem">Listings by category</h2>${bars(DATA.CATEGORIES.map(c => [c, ints.filter(i => i.category === c).length]), Math.max(1, ...DATA.CATEGORIES.map(c => ints.filter(i => i.category === c).length)))}</div>
-      <div class="card"><h2 style="font-size:1.3rem">Applications by status</h2>${bars([...DATA.STATUSES, 'withdrawn'].map(s => [DATA.STATUS_LABELS[s], apps.filter(a => a.status === s).length]), Math.max(1, apps.length))}</div></div>`;
-  };
-  const upd = (k, fn) => { const l = Db.list(k); fn(l); Store.write(k, l); render(); };
-  $('#main').addEventListener('click', async e => {
-    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-    if (d.v) { upd('companies', l => { l.find(c => c.id === d.v).verified = true; }); App.toast('Company verified.'); }
-    else if (d.x) { upd('companies', l => { l.find(c => c.id === d.x).verified = 'rejected'; }); App.toast('Verification declined.', 'info'); }
-    else if (d.rm) { if (!await App.confirmDialog('Remove this listing?', 'It disappears from search for everyone in this demo.', 'Remove')) return;
-      const r = Db.list('reports').find(x => x.id === d.rm); upd('internships', l => { l.find(i => i.id === r.internshipId).removed = true; }); App.toast('Listing removed.', 'info'); }
-    else if (d.dis) { upd('reports', l => l.splice(l.findIndex(r => r.id === d.dis), 1)); App.toast('Report dismissed.', 'info'); }
-    else if (d.su) { upd('users', l => { const x = l.find(y => y.id === d.su); x.suspended = !x.suspended; }); App.toast('User updated.'); }
-  });
-  render();
-};

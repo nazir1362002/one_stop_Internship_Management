@@ -30,13 +30,14 @@ const Api = (() => {
 
   const qsOf = o => { const p = new URLSearchParams(); Object.entries(o || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') p.set(k, v); }); const s = p.toString(); return s ? `?${s}` : ''; };
 
-  async function openResume(id, name) {
+  /* Downloads a protected file (needs the login token, so a plain link would not work) */
+  async function download(path, name) {
     let res;
-    try { res = await fetch(`${BASE}/applications/${id}/resume`, { headers: { Authorization: `Bearer ${token()}` } }); }
+    try { res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${token()}` } }); }
     catch { throw new ApiError('Cannot reach the server.', 0); }
-    if (!res.ok) { let m = 'Could not download the resume.'; try { m = (await res.json()).message || m; } catch { /* ignore */ } throw new ApiError(m, res.status); }
+    if (!res.ok) { let m = 'Could not download the file.'; try { m = (await res.json()).message || m; } catch { /* ignore */ } throw new ApiError(m, res.status); }
     const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a'); a.href = url; a.download = name || 'resume'; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = url; a.download = name || 'download'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
@@ -62,7 +63,7 @@ const Api = (() => {
     withdraw: id => req(`/applications/${id}/withdraw`, { method: 'PATCH' }),
     companyApplications: params => req('/applications/company' + qsOf(params)),
     setStatus: (id, status, interviewAt) => req(`/applications/${id}/status`, { method: 'PATCH', body: { status, interviewAt } }),
-    openResume,
+    openResume: (id, name) => download(`/applications/${id}/resume`, name),
     // messaging (Module 3)
     conversations: () => req('/messages/conversations'),
     thread: (appId, after) => req(`/messages/application/${appId}` + qsOf({ after })),
@@ -73,6 +74,26 @@ const Api = (() => {
     notificationCount: () => req('/notifications/unread-count'),
     markNotificationRead: id => req(`/notifications/${id}/read`, { method: 'PATCH' }),
     markAllNotificationsRead: () => req('/notifications/read-all', { method: 'POST' }),
-    clearNotifications: () => req('/notifications', { method: 'DELETE' })
+    clearNotifications: () => req('/notifications', { method: 'DELETE' }),
+    // company verification (Module 5)
+    companyVerification: () => req('/company/verification'),
+    uploadVerificationDoc: fd => req('/company/verification/documents', { method: 'POST', form: fd }),
+    deleteVerificationDoc: id => req(`/company/verification/documents/${id}`, { method: 'DELETE' }),
+    submitVerification: b => req('/company/verification/submit', { method: 'POST', body: b }),
+    downloadMyDoc: (id, name) => download(`/company/verification/documents/${id}/download`, name),
+    // administration (Module 5)
+    adminStats: () => req('/admin/stats'),
+    adminAudit: () => req('/admin/audit'),
+    adminCompanies: params => req('/admin/companies' + qsOf(params)),
+    adminCompany: id => req(`/admin/companies/${id}`),
+    adminApprove: id => req(`/admin/companies/${id}/approve`, { method: 'POST' }),
+    adminReject: (id, reason) => req(`/admin/companies/${id}/reject`, { method: 'POST', body: { reason } }),
+    downloadAdminDoc: (companyId, docId, name) => download(`/admin/companies/${companyId}/documents/${docId}`, name),
+    adminUsers: params => req('/admin/users' + qsOf(params)),
+    adminSuspend: id => req(`/admin/users/${id}/suspend`, { method: 'PATCH' }),
+    adminReactivate: id => req(`/admin/users/${id}/reactivate`, { method: 'PATCH' }),
+    adminInternships: params => req('/admin/internships' + qsOf(params)),
+    adminHide: (id, reason) => req(`/admin/internships/${id}/hide`, { method: 'PATCH', body: { reason } }),
+    adminRestore: id => req(`/admin/internships/${id}/restore`, { method: 'PATCH' })
   };
 })();

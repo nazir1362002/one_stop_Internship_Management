@@ -24,13 +24,25 @@ const App = (() => {
     if (b) { b.textContent = count; b.hidden = !count; b.setAttribute('aria-label', `${count} unread`); }
   };
   async function refreshUnread() {
-    const u = session(); if (!u || u.role === 'admin' || typeof Api === 'undefined') return;
+    const u = session(); if (!u || typeof Api === 'undefined') return;
+    const safe = promise => promise.then(r => r.count).catch(() => null); // a failed count just leaves the badge alone
+    const [m, n] = await Promise.all([u.role === 'admin' ? 0 : safe(Api.unreadCount()), safe(Api.notificationCount())]);
+    if (m !== null) setBadge('msg-count', m);
+    if (n !== null) {
+      setBadge('alert-count', n);
+      if (lastAlerts !== null && n > lastAlerts) toast('You have a new notification.', 'info');
+      lastAlerts = n;
+    }
+  }
+
+  /* Reloads the logged-in user from the server, so changes made elsewhere (for example an admin approving
+     the company) show up straight away. Falls back to the stored user if the server cannot be reached. */
+  async function freshUser() {
     try {
-      const [m, n] = await Promise.all([Api.unreadCount(), Api.notificationCount()]);
-      setBadge('msg-count', m.count); setBadge('alert-count', n.count);
-      if (lastAlerts !== null && n.count > lastAlerts) toast('You have a new notification.', 'info');
-      lastAlerts = n.count;
-    } catch { /* the badges are optional */ }
+      const { user } = await Api.me();
+      if (!user || !user.id) return session(); // an unexpected answer must never overwrite the stored user
+      Api.setUser(user); return user;
+    } catch { return session(); }
   }
 
   function renderNav() {
@@ -41,7 +53,7 @@ const App = (() => {
     const auth = u
       ? `<li class="sep" aria-hidden="true"></li><li><a href="${dash}" ${here === dash ? 'aria-current="page"' : ''}>Dashboard</a></li>
          ${u.role !== 'admin' ? `<li><a href="messages.html" ${here === 'messages.html' ? 'aria-current="page"' : ''}>Messages<span class="nav-count" id="msg-count" hidden></span></a></li>` : ''}
-         ${u.role !== 'admin' ? `<li><a href="notifications.html" ${here === 'notifications.html' ? 'aria-current="page"' : ''}>Alerts<span class="nav-count" id="alert-count" hidden></span></a></li>` : ''}
+         <li><a href="notifications.html" ${here === 'notifications.html' ? 'aria-current="page"' : ''}>Alerts<span class="nav-count" id="alert-count" hidden></span></a></li>
          <li><button class="btn btn-sm btn-ghost" id="logout-btn">Log out</button></li>`
       : `<li class="sep" aria-hidden="true"></li><li><a class="btn btn-sm btn-ghost" href="login.html">Log in</a></li><li><a class="btn btn-sm btn-primary" href="register.html">Sign up</a></li>`;
     el.innerHTML = `<nav class="navbar" aria-label="Main"><div class="container nav-inner">
@@ -117,5 +129,5 @@ const App = (() => {
       if (m) m.innerHTML = `<div class="empty"><h3>Something went wrong</h3><p style="margin-inline:auto">${escapeHtml(err && err.message || 'Unexpected error.')}</p><a class="btn" href="index.html">Back to home</a></div>`;
     });
   });
-  return { session, toast, confirmDialog, requireRole, escapeHtml, fmtDate, renderNav, refreshUnread };
+  return { session, toast, confirmDialog, requireRole, escapeHtml, fmtDate, renderNav, refreshUnread, freshUser };
 })();

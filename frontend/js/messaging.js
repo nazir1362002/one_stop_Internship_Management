@@ -2,7 +2,8 @@
    Each conversation belongs to one application (SRS UC-14). Only the student and the company that
    handles the application can read it (NFR-10). New messages appear within a few seconds by polling. */
 Pages.messages = async () => {
-  const u = App.requireRole(); if (!u) return;
+  let u = App.requireRole(); if (!u) return;
+  if (u.role === 'recruiter') { u = await requireApproved(); if (!u) return; } // company must be approved first (NFR-04)
   if (u.role === 'admin') { $('#main').innerHTML = empty('Messages are for students and companies', 'Switch to a student or company account to use the chat.', 'login.html', 'Switch account'); return; }
   const role = u.role === 'student' ? 'student' : 'recruiter';
   let convs = [], active = qs.get('app') || null, meta = null, lastId = null, timer = null;
@@ -101,13 +102,12 @@ Pages.messages = async () => {
 /* ---------- Notifications (FR-45, FR-46): stored in the database, one list per user ---------- */
 Pages.notifications = async () => {
   const u = App.requireRole(); if (!u) return;
-  if (u.role === 'admin') { $('#main').innerHTML = empty('No notifications for administrators', 'Notifications are sent to students and companies.', 'admin-dashboard.html', 'Back to admin'); return; }
-  const role = u.role === 'student' ? 'student' : 'recruiter';
-  const label = { received: 'New applicant', status: 'Status updated', interview: 'Interview invitation', message: 'New message' };
+  const role = u.role === 'student' ? 'student' : u.role === 'admin' ? 'admin' : 'recruiter';
+  const label = { received: 'New applicant', status: 'Status updated', interview: 'Interview invitation', message: 'New message', verification: 'Company verification', moderation: 'Internship moderation' };
   const safeLink = l => /^[\w-]+\.html(\?[\w=&%-]+)?$/.test(l || '') ? l : ''; // only pages of this site
   let items = [];
 
-  $('#main').innerHTML = pageHead('Notifications', role === 'student' ? 'Updates about your applications, interviews and messages.' : 'New applicants, withdrawals and messages from students.', role) +
+  $('#main').innerHTML = pageHead('Notifications', role === 'student' ? 'Updates about your applications, interviews and messages.' : role === 'admin' ? 'Companies waiting for your review.' : 'Verification decisions, new applicants, withdrawals and messages.', role) +
     `<div class="actions" style="margin-bottom:1rem"><button class="btn btn-sm" id="all">Mark all as read</button><button class="btn btn-sm btn-ghost" id="clear">Clear notifications</button></div><div id="out"><div class="skeleton" style="height:90px"></div></div>`;
 
   const draw = () => {

@@ -11,19 +11,19 @@ const modeBadge = m => `<span class="badge badge-${m}">${cap(m)}</span>`;
 const mark = (c, lg = '') => `<span class="mark ${lg}" style="background:${c.color}" aria-hidden="true">${esc(c.initials)}</span>`;
 const statusTag = s => `<span class="status status-${s}">${DATA.STATUS_LABELS[s] || s}</span>`;
 const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 864e5);
-const fmtTime = t => t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
-const dashFor = u => ({ student: 'student-dashboard.html', recruiter: 'recruiter-dashboard.html', admin: 'admin-dashboard.html' })[u.role];
+const fmtTime = t => t ? new Date(t).toLocaleString('en-GB', { dateStyle:'medium', timeStyle:'short' }) : '-';
+const dashFor = u => ({ student:'student-dashboard.html', recruiter:'recruiter-dashboard.html', admin:'admin-dashboard.html' })[u.role];
 const empty = (title, text, href, label) => `<div class="empty"><h3>${title}</h3><p style="margin-inline:auto">${text}</p>${href ? `<a class="btn" href="${href}">${label}</a>` : ''}</div>`;
 
 /* Section header with role sub-navigation */
 function pageHead(title, sub, role) {
   const nav = {
-    student: [['student-dashboard.html', 'Dashboard'], ['student-profile.html', 'Profile'], ['applications.html', 'Applications'], ['saved-internships.html', 'Saved'], ['messages.html', 'Messages'], ['notifications.html', 'Notifications']],
-    recruiter: [['recruiter-dashboard.html', 'Dashboard'], ['post-internship.html', 'Post internship'], ['manage-applicants.html', 'Applicants'], ['messages.html', 'Messages'], ['notifications.html', 'Notifications']],
-    admin: [['admin-dashboard.html', 'Admin']]
+    student:[['student-dashboard.html','Dashboard'],['student-profile.html','Profile'],['applications.html','Applications'],['saved-internships.html','Saved'],['messages.html','Messages'],['notifications.html','Notifications']],
+    recruiter:[['recruiter-dashboard.html','Dashboard'],['company-verification.html','Verification'],['post-internship.html','Post internship'],['manage-applicants.html','Applicants'],['messages.html','Messages'],['notifications.html','Notifications']],
+    admin:[['admin-dashboard.html','Admin'],['notifications.html','Notifications']]
   }[role] || [];
   const here = location.pathname.split('/').pop();
-  return `<ul class="subnav" aria-label="Section">${nav.map(([h, t]) => `<li><a href="${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul>
+  return `<ul class="subnav" aria-label="Section">${nav.map(([h,t]) => `<li><a href="${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul>
     ${title ? `<h1 class="h1-sm">${title}</h1>` : ''}${sub ? `<p>${sub}</p>` : ''}`;
 }
 
@@ -82,13 +82,13 @@ async function applyTo(id) {
   const d = modal(`<h3>Apply: ${esc(i.title)}</h3>
     <p class="mono">${esc(i.company.name)}, <b>${esc(payLabel(i))}</b> (${i.paid ? 'paid' : 'unpaid'} internship)</p>
     <form id="af" novalidate>
-      ${fld('name', 'Full name', { value: u.name })}
-      ${fld('phone', 'Phone number', { value: p.phone || '', attrs: 'autocomplete="tel"' })}
-      ${fld('university', 'University', { value: p.university || lp.university || '' })}
-      ${fld('degree', 'Program of study', { value: p.degree || lp.degree || '' })}
-      ${fld('cgpa', 'CGPA (4.00 scale)', { type: 'number', value: p.cgpa ?? '', attrs: 'step="0.01" min="0" max="4"' })}
-      ${fld('skills', 'Skills', { value: skills, hint: 'Separate with commas' })}
-      ${fld('coverNote', 'Short note to the company', { type: 'textarea', req: false })}
+      ${fld('name','Full name',{value:u.name})}
+      ${fld('phone','Phone number',{value:p.phone || '',attrs:'autocomplete="tel"'})}
+      ${fld('university','University',{value:p.university || lp.university || ''})}
+      ${fld('degree','Program of study',{value:p.degree || lp.degree || ''})}
+      ${fld('cgpa','CGPA (4.00 scale)',{type:'number',value:p.cgpa ?? '',attrs:'step="0.01" min="0" max="4"'})}
+      ${fld('skills','Skills',{value:skills,hint:'Separate with commas'})}
+      ${fld('coverNote','Short note to the company',{type:'textarea',req:false})}
       <div class="field"><label for="resume">Resume (PDF, DOC or DOCX, max 10 MB)${u.hasResume ? ' (optional)' : ''}</label>
         <input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx" aria-describedby="resume-err">
         <div class="hint">${u.hasResume ? `Your saved resume (${esc(u.resumeName)}) will be used unless you choose a new file.` : 'A resume is required.'}</div>
@@ -113,7 +113,7 @@ async function applyTo(id) {
     }
     if (!ok) return;
     const fd = new FormData(); fd.append('internshipId', id);
-    ['name', 'phone', 'university', 'degree', 'cgpa', 'skills', 'coverNote'].forEach(k => fd.append(k, v(k)));
+    ['name','phone','university','degree','cgpa','skills','coverNote'].forEach(k => fd.append(k, v(k)));
     if (file) fd.append('resume', file);
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;
     try {
@@ -164,13 +164,13 @@ Pages.internships = () => {
   m.innerHTML = `<h1 class="h1-sm">Find internships</h1>
   <div class="layout">
     <form id="f" class="card filters" aria-label="Filter internships" novalidate>
-      ${fld('q', 'Title, company or skill', { req: false, value: qs.get('q') || '' })}
-      ${fld('cat', 'Category', { req: false, options: DATA.CATEGORIES, placeholder: 'All categories', value: qs.get('cat') || '' })}
-      ${fld('loc', 'Location', { req: false, value: qs.get('loc') || '' })}
-      ${fld('mode', 'Work mode', { req: false, options: ['remote', 'hybrid', 'onsite'], placeholder: 'Any mode' })}
-      ${fld('pay', 'Pay', { req: false, options: ['Paid', 'Unpaid'], placeholder: 'Paid or unpaid' })}
-      ${fld('dur', 'Duration', { req: false, options: ['Up to 2 months', '3 months', '4 months or more'], placeholder: 'Any duration' })}
-      ${fld('sort', 'Sort by', { req: false, options: ['Newest', 'Deadline', 'Stipend'] })}
+      ${fld('q','Title, company or skill',{req:false,value:qs.get('q') || ''})}
+      ${fld('cat','Category',{req:false,options:DATA.CATEGORIES,placeholder:'All categories',value:qs.get('cat') || ''})}
+      ${fld('loc','Location',{req:false,value:qs.get('loc') || ''})}
+      ${fld('mode','Work mode',{req:false,options:['remote','hybrid','onsite'],placeholder:'Any mode'})}
+      ${fld('pay','Pay',{req:false,options:['Paid','Unpaid'],placeholder:'Paid or unpaid'})}
+      ${fld('dur','Duration',{req:false,options:['Up to 2 months','3 months','4 months or more'],placeholder:'Any duration'})}
+      ${fld('sort','Sort by',{req:false,options:['Newest','Deadline','Stipend']})}
       <button type="button" id="reset" class="btn btn-ghost btn-sm">Clear filters</button>
     </form>
     <section aria-live="polite"><p id="count" class="mono"></p><div id="list" class="grid grid-auto"></div>
@@ -224,8 +224,8 @@ Pages.details = async () => {
     const ex = myApps.find(a => a.internshipId === i.id && a.status !== 'withdrawn');
     $('#cta').innerHTML = ex ? `<p>You applied on ${App.fmtDate(ex.appliedAt)}. ${statusTag(ex.status)}</p><a class="btn btn-sm" href="applications.html">Track application</a>`
       : i.closed ? `<p class="notice">Applications are closed for this internship.</p>`
-        : (u2 && u2.role !== 'student') ? `<p class="notice">Log in as a student to apply.</p>`
-          : `<button class="btn btn-primary" data-apply="${i.id}">${u2 ? 'Apply now' : 'Log in to apply'}</button>`;
+      : (u2 && u2.role !== 'student') ? `<p class="notice">Log in as a student to apply.</p>`
+      : `<button class="btn btn-primary" data-apply="${i.id}">${u2 ? 'Apply now' : 'Log in to apply'}</button>`;
     const sv = u2 && Db.isSaved(u2.id, i.id);
     $('#save').textContent = sv ? '★ Saved' : '☆ Save internship'; $('#save').setAttribute('aria-pressed', !!sv);
   };
@@ -250,7 +250,7 @@ Pages.details = async () => {
 Pages.saved = async () => {
   const u = App.requireRole('student'); if (!u) return;
   $('#main').innerHTML = pageHead('Saved internships', 'Your bookmarks stay in this browser, even after a refresh.', 'student') +
-    `<form id="f" class="grid grid-2" style="margin-bottom:1rem" novalidate>${fld('q', 'Search saved', { req: false })}${fld('cat', 'Category', { req: false, options: DATA.CATEGORIES, placeholder: 'All categories' })}</form><div id="list" class="grid grid-auto"></div>`;
+    `<form id="f" class="grid grid-2" style="margin-bottom:1rem" novalidate>${fld('q','Search saved',{req:false})}${fld('cat','Category',{req:false,options:DATA.CATEGORIES,placeholder:'All categories'})}</form><div id="list" class="grid grid-auto"></div>`;
   let items = [];
   const load = async () => {
     const ids = Db.savedIds(u.id).filter(x => /^[a-f\d]{24}$/i.test(x)); // ignore old demo ids
@@ -261,7 +261,7 @@ Pages.saved = async () => {
     const v = Object.fromEntries(new FormData($('#f'))), q = (v.q || '').toLowerCase();
     const saved = Db.savedIds(u.id);
     const r = items.filter(i => saved.includes(i.id) && (!v.cat || i.category === v.cat) && (!q || (i.title + i.company.name + i.skills.join(' ')).toLowerCase().includes(q)));
-    $('#list').innerHTML = r.length ? r.map(i => card(i, { apply: !i.closed })).join('') : `<div style="grid-column:1/-1">${empty('Nothing saved here', 'Tap Save on any internship to keep it for later.', 'internships.html', 'Browse internships')}</div>`;
+    $('#list').innerHTML = r.length ? r.map(i => card(i, { apply: !i.closed })).join('') : `<div style="grid-column:1/-1">${empty('Nothing saved here','Tap Save on any internship to keep it for later.','internships.html','Browse internships')}</div>`;
   };
   $('#f').addEventListener('input', draw); $('#f').addEventListener('submit', e => e.preventDefault());
   document.addEventListener('saved-changed', async () => { await load(); draw(); });
