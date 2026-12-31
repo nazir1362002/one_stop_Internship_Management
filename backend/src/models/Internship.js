@@ -23,7 +23,14 @@ const internshipSchema = new Schema({
   eligibility: { type: String, default: '' },
   minCgpa: { type: Number, default: null, min: 0, max: 4 },
   status: { type: String, enum: ['open', 'closed'], default: 'open' },
-  deleted: { type: Boolean, default: false } // soft delete keeps old applications readable
+  deleted: { type: Boolean, default: false }, // soft delete keeps old applications readable
+  // FR-49: an administrator can hide a posting that breaks the rules; the company sees the reason
+  moderation: {
+    hidden: { type: Boolean, default: false },
+    reason: { type: String, default: '' },
+    by: { type: Schema.Types.ObjectId, ref: 'User' },
+    at: Date
+  }
 }, { timestamps: true });
 
 internshipSchema.pre('save', function (next) {

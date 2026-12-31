@@ -18,7 +18,7 @@ const errorHandler = (err, req, res, next) => {
   }
   if (err.code === 11000) return res.status(409).json({ message: 'That record already exists.' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON in request.' });
-  if (err.status) return res.status(err.status).json({ message: err.message, errors: err.errors });
+  if (err.status) return res.status(err.status).json({ message: err.message, errors: err.errors, code: err.code });
   console.error(err);
   res.status(500).json({ message: 'Something went wrong on the server.' });
 };

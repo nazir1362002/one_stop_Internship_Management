@@ -11,7 +11,7 @@ const { STATUSES, RECRUITER_STATUSES } = require('../constants');
 const { HttpError, asyncHandler, isValidId, str, escapeRegex, todayStr, nowLocalStr } = require('../utils');
 const { validateApplication } = require('../validators');
 const { applicationOut } = require('../serializers');
-const { protect, requireRole, requireCompany } = require('../middleware/auth');
+const { protect, requireRole, requireCompany, requireApprovedCompany, isApproved } = require('../middleware/auth');
 const { notifyUsers, companyStaffIds, statusText } = require('../services/notify');
 
 const router = express.Router();
@@ -46,7 +46,7 @@ router.post('/', protect, requireRole('student'), upload.single('resume'), async
     if (!internship) throw new HttpError(404, 'Internship not found.');
     // FR-25: no applications after the deadline or once the company closed the posting
     if (internship.status === 'closed' || internship.deadline < todayStr()) throw new HttpError(409, 'This internship is closed for applications.');
-    if (config.requireVerification && !internship.company.verified) throw new HttpError(404, 'Internship not found.');
+    if (!isApproved(internship.company) || (internship.moderation && internship.moderation.hidden)) throw new HttpError(404, 'Internship not found.');
 
     const { errors, data } = validateApplication(body);
     const user = req.user;
@@ -111,7 +111,7 @@ router.patch('/:id/withdraw', protect, requireRole('student'), asyncHandler(asyn
 }));
 
 /* ---------------- Company side (links Module 1 to Module 2) ---------------- */
-const recruiterOnly = [protect, requireRole('recruiter'), requireCompany];
+const recruiterOnly = [protect, requireRole('recruiter'), requireCompany, requireApprovedCompany]; // NFR-04
 
 /* GET /api/applications/company  (UC-12, FR-36 to FR-39) */
 router.get('/company', recruiterOnly, asyncHandler(async (req, res) => {
@@ -161,7 +161,7 @@ router.get('/:id/resume', protect, asyncHandler(async (req, res) => {
   const app = isValidId(req.params.id) ? await Application.findById(req.params.id) : null;
   const u = req.user;
   const allowed = app && ((u.role === 'student' && String(app.student) === String(u._id)) ||
-    (u.role === 'recruiter' && u.company && String(app.company) === String(u.company._id)));
+    (u.role === 'recruiter' && isApproved(u.company) && String(app.company) === String(u.company._id)));
   if (!allowed || !app.resume || !app.resume.storedName) throw new HttpError(404, 'Resume not found.');
   const full = path.join(UPLOAD_DIR, path.basename(app.resume.storedName)); // basename blocks path tricks
   if (!fs.existsSync(full)) throw new HttpError(404, 'Resume file is missing on the server.');

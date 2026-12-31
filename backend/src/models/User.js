@@ -27,7 +27,12 @@ userSchema.methods.toClient = function () {
     email: this.email,
     role: this.role,
     companyId: this.company ? String(this.company._id || this.company) : undefined,
-    company: co ? { id: String(co._id), name: co.name, initials: co.initials, color: co.color, verified: !!co.verified, about: co.about || '' } : undefined,
+    company: co ? {
+      id: String(co._id), name: co.name, initials: co.initials, color: co.color, about: co.about || '',
+      verificationStatus: (co.verification && co.verification.status) || 'unverified',
+      verified: !!(co.verification && co.verification.status === 'approved'),
+      rejectionReason: (co.verification && co.verification.rejectionReason) || ''
+    } : undefined,
     hasResume: !!(this.resume && this.resume.storedName),
     resumeName: this.resume && this.resume.originalName ? this.resume.originalName : '',
     profile: { phone: p.phone || '', university: p.university || '', degree: p.degree || '', cgpa: p.cgpa ?? null, skills: p.skills || [] }

@@ -43,10 +43,9 @@ function validateRegister(b) {
 /* Internship posting (UC-10, FR-29 to FR-31). Used for create and edit. */
 function validateInternship(b, { existingDeadline } = {}) {
   const errors = {};
-  const deadlineInput = str(b.deadline);
   const d = {
     title: str(b.title), category: str(b.category), location: str(b.location), mode: str(b.mode),
-    duration: str(b.duration), deadline: normalizeDateStr(deadlineInput) || deadlineInput, contact: str(b.contact),
+    duration: str(b.duration), deadline: str(b.deadline), contact: str(b.contact),
     description: str(b.description), eligibility: str(b.eligibility),
     skills: toList(b.skills, ','), responsibilities: toList(b.responsibilities, '\n'),
     qualifications: toList(b.qualifications, '\n'), preferred: toList(b.preferred, '\n')
@@ -122,3 +121,25 @@ function validateMessage(b) {
   return { errors, data: { text } };
 }
 module.exports.validateMessage = validateMessage;
+
+/* Company verification details submitted together with the documents (UC-02, UC-16) */
+function validateVerificationDetails(b) {
+  const errors = {};
+  const d = { registrationNumber: str(b && b.registrationNumber), phone: str(b && b.phone), address: str(b && b.address), website: str(b && b.website) };
+  if (d.registrationNumber.length < 3 || d.registrationNumber.length > 60) errors.registrationNumber = 'Enter your trade licence or registration number.';
+  if (!/^[+()\d\s-]{7,20}$/.test(d.phone)) errors.phone = 'Enter a valid phone number.';
+  if (d.address.length < 5 || d.address.length > 250) errors.address = 'Enter your office address.';
+  if (d.website && !/^https?:\/\/\S+\.\S+$/.test(d.website)) errors.website = 'The website must start with http:// or https://';
+  return { errors, data: d };
+}
+
+/* A reason is required when something is rejected or hidden (FR-47, FR-49) */
+function validateReason(b, min = 10, max = 500) {
+  const reason = str(b && b.reason);
+  const errors = {};
+  if (reason.length < min) errors.reason = `Please explain the reason (at least ${min} characters).`;
+  else if (reason.length > max) errors.reason = `Keep the reason under ${max} characters.`;
+  return { errors, data: { reason } };
+}
+module.exports.validateVerificationDetails = validateVerificationDetails;
+module.exports.validateReason = validateReason;

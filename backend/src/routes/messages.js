@@ -7,7 +7,7 @@ const { HttpError, asyncHandler, isValidId } = require('../utils');
 const { validateMessage } = require('../validators');
 const Notification = require('../models/Notification');
 const { notifyUsers, companyStaffIds } = require('../services/notify');
-const { protect, requireRole, requireCompany } = require('../middleware/auth');
+const { protect, requireRole, requireCompany, requireApprovedCompany } = require('../middleware/auth');
 
 const router = express.Router();
 const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
@@ -15,7 +15,10 @@ const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: t
 
 // Admins have no conversations; students and company staff only.
 router.use(protect, requireRole('student', 'recruiter'));
-router.use((req, res, next) => (req.user.role === 'recruiter' ? requireCompany(req, res, next) : next()));
+router.use((req, res, next) => {
+  if (req.user.role !== 'recruiter') return next();
+  requireCompany(req, res, err => (err ? next(err) : requireApprovedCompany(req, res, next))); // NFR-04
+});
 
 const sideOf = u => (u.role === 'student' ? 'student' : 'company');
 const roleOf = u => (u.role === 'student' ? 'student' : 'recruiter');

@@ -22,6 +22,8 @@ app.use('/api/internships', require('./routes/internships'));
 app.use('/api/applications', require('./routes/applications'));
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/company', require('./routes/company'));
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api', notFound);
 
 // The frontend is served from the same server, so the whole project runs at http://localhost:5000

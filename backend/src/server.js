@@ -3,8 +3,10 @@ const config = require('./config');
 const app = require('./app');
 
 mongoose.connect(config.mongoUri)
-  .then(() => {
+  .then(async () => {
     console.log(`MongoDB connected: ${mongoose.connection.name}`);
+    // Companies approved before the verification workflow existed stay approved
+    await require('./models/Company').updateMany({ verified: true, 'verification.status': { $in: [null, 'unverified'] } }, { $set: { 'verification.status': 'approved' } });
     app.listen(config.port, () => console.log(`Server running at http://localhost:${config.port}`));
   })
   .catch(err => {

@@ -25,4 +25,23 @@ const requireRole = (...roles) => (req, res, next) =>
 const requireCompany = (req, res, next) =>
   req.user.company && req.user.company._id ? next() : next(new HttpError(403, 'Your account has no company.'));
 
-module.exports = { protect, requireRole, requireCompany };
+/* Like protect, but anonymous visitors are allowed. Used by pages that are public but show more to the owner or an admin. */
+const optionalAuth = asyncHandler(async (req, res, next) => {
+  const h = req.headers.authorization || '';
+  if (h.startsWith('Bearer ')) {
+    try {
+      const payload = jwt.verify(h.slice(7), config.jwtSecret);
+      const user = await User.findById(payload.sub).populate('company');
+      if (user && !user.suspended) req.user = user;
+    } catch { /* an invalid token simply means "not logged in" */ }
+  }
+  next();
+});
+
+/* SRS NFR-04: a company can only post internships, see applicants and message students after an administrator approved it */
+const isApproved = company => !!(company && company.verification && company.verification.status === 'approved');
+const requireApprovedCompany = (req, res, next) => isApproved(req.user.company)
+  ? next()
+  : next(new HttpError(403, 'Your company is not approved yet. An administrator must approve your documents before you can do this.', undefined, 'COMPANY_NOT_APPROVED'));
+
+module.exports = { protect, optionalAuth, requireRole, requireCompany, requireApprovedCompany, isApproved };

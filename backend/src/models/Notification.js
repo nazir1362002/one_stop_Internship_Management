@@ -5,7 +5,7 @@ const notificationSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   // received = a company got a new application; status/interview = a student's application changed;
   // message = a new chat message (one unread notification per conversation, see services/notify.js)
-  type: { type: String, enum: ['received', 'status', 'interview', 'message'], required: true },
+  type: { type: String, enum: ['received', 'status', 'interview', 'message', 'verification', 'moderation'], required: true },
   text: { type: String, required: true, maxlength: 300 },
   link: { type: String, default: '' }, // relative page inside the site, written by the server only
   application: { type: Schema.Types.ObjectId, ref: 'Application', default: null },

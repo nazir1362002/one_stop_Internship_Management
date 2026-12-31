@@ -2,15 +2,16 @@ const express = require('express');
 const Internship = require('../models/Internship');
 const Company = require('../models/Company');
 const Application = require('../models/Application');
-const config = require('../config');
 const { CATEGORIES, MODES } = require('../constants');
 const { HttpError, asyncHandler, isValidId, str, escapeRegex, todayStr } = require('../utils');
 const { validateInternship } = require('../validators');
 const { internshipOut, companyOut } = require('../serializers');
-const { protect, requireRole, requireCompany } = require('../middleware/auth');
+const { protect, optionalAuth, requireRole, requireCompany, requireApprovedCompany, isApproved } = require('../middleware/auth');
 
 const router = express.Router();
 const recruiterOnly = [protect, requireRole('recruiter'), requireCompany];
+// Everything that changes postings needs an approved company (NFR-04)
+const approvedOnly = [...recruiterOnly, requireApprovedCompany];
 
 /* Loads an internship that belongs to the logged-in company, or fails with 404 (NFR-10) */
 async function ownInternship(req) {
@@ -33,10 +34,9 @@ router.get('/', asyncHandler(async (req, res) => {
     filter.status = 'open';
     filter.deadline = { $gte: todayStr() };
   }
-  if (config.requireVerification) {
-    const ok = await Company.find({ verified: true }).distinct('_id');
-    filter.company = { $in: ok };
-  }
+  // Students only ever see internships of companies an administrator approved, and never hidden postings
+  filter.company = { $in: await Company.find({ 'verification.status': 'approved' }).distinct('_id') };
+  filter['moderation.hidden'] = { $ne: true };
   if (CATEGORIES.includes(cat)) filter.category = cat;
   if (MODES.includes(mode)) filter.mode = mode;
   if (pay === 'Paid') filter.paid = true;
@@ -70,14 +70,18 @@ router.get('/company/mine', recruiterOnly, asyncHandler(async (req, res) => {
 }));
 
 /* GET /api/internships/:id  (UC-07: details, public) */
-router.get('/:id', asyncHandler(async (req, res) => {
+router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
   const doc = isValidId(req.params.id) ? await Internship.findOne({ _id: req.params.id, deleted: { $ne: true } }).populate('company') : null;
   if (!doc) throw new HttpError(404, 'Internship not found.');
+  const u = req.user;
+  const privileged = u && (u.role === 'admin' || (u.role === 'recruiter' && u.company && String(u.company._id) === String(doc.company._id)));
+  const publiclyVisible = isApproved(doc.company) && !(doc.moderation && doc.moderation.hidden);
+  if (!publiclyVisible && !privileged) throw new HttpError(404, 'Internship not found.');
   res.json({ internship: internshipOut(doc) });
 }));
 
 /* POST /api/internships  (UC-10, FR-29 to FR-32) */
-router.post('/', recruiterOnly, asyncHandler(async (req, res) => {
+router.post('/', approvedOnly, asyncHandler(async (req, res) => {
   const { errors, data } = validateInternship(req.body || {});
   if (Object.keys(errors).length) throw new HttpError(400, 'Please check the highlighted fields.', errors);
   const doc = await Internship.create({ ...data, company: req.user.company._id });
@@ -86,7 +90,7 @@ router.post('/', recruiterOnly, asyncHandler(async (req, res) => {
 }));
 
 /* PUT /api/internships/:id  (FR-34 edit) */
-router.put('/:id', recruiterOnly, asyncHandler(async (req, res) => {
+router.put('/:id', approvedOnly, asyncHandler(async (req, res) => {
   const doc = await ownInternship(req);
   const { errors, data } = validateInternship(req.body || {}, { existingDeadline: doc.deadline });
   if (Object.keys(errors).length) throw new HttpError(400, 'Please check the highlighted fields.', errors);
@@ -96,12 +100,12 @@ router.put('/:id', recruiterOnly, asyncHandler(async (req, res) => {
 }));
 
 /* PATCH /api/internships/:id/close and /reopen  (FR-34 close; applications stay visible to the company) */
-router.patch('/:id/close', recruiterOnly, asyncHandler(async (req, res) => {
+router.patch('/:id/close', approvedOnly, asyncHandler(async (req, res) => {
   const doc = await ownInternship(req);
   doc.status = 'closed'; await doc.save();
   res.json({ internship: internshipOut(doc) });
 }));
-router.patch('/:id/reopen', recruiterOnly, asyncHandler(async (req, res) => {
+router.patch('/:id/reopen', approvedOnly, asyncHandler(async (req, res) => {
   const doc = await ownInternship(req);
   if (doc.deadline < todayStr()) throw new HttpError(400, 'The deadline has passed. Edit the internship and choose a new deadline first.');
   doc.status = 'open'; await doc.save();
@@ -109,7 +113,7 @@ router.patch('/:id/reopen', recruiterOnly, asyncHandler(async (req, res) => {
 }));
 
 /* DELETE /api/internships/:id  (FR-34 delete; soft delete so students' application history stays readable) */
-router.delete('/:id', recruiterOnly, asyncHandler(async (req, res) => {
+router.delete('/:id', approvedOnly, asyncHandler(async (req, res) => {
   const doc = await ownInternship(req);
   doc.deleted = true; doc.status = 'closed'; await doc.save();
   res.json({ ok: true });

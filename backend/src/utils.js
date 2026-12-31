@@ -1,9 +1,10 @@
 const mongoose = require('mongoose');
 
 class HttpError extends Error {
-  constructor(status, message, errors) {
+  constructor(status, message, errors, code) {
     super(message);
     this.status = status;
+    this.code = code || undefined; // machine-readable reason, e.g. COMPANY_NOT_APPROVED
     this.errors = errors || undefined; // { fieldName: 'message' } so the UI can show it next to the field
   }
 }

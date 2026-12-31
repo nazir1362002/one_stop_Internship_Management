@@ -3,9 +3,12 @@ const { ymd, todayStr } = require('./utils');
 
 const idOf = v => (v && v._id ? String(v._id) : v ? String(v) : '');
 
+const statusOfCompany = c => (c.verification && c.verification.status) || (c.verified ? 'approved' : 'unverified');
 const companyOut = c => (c && c.name)
-  ? { id: String(c._id), name: c.name, initials: c.initials, color: c.color, verified: !!c.verified, about: c.about || '' }
-  : { id: '', name: 'Unknown company', initials: '?', color: '#777777', verified: false, about: '' };
+  ? { id: String(c._id), name: c.name, initials: c.initials, color: c.color, about: c.about || '',
+      verificationStatus: statusOfCompany(c), verified: statusOfCompany(c) === 'approved',
+      rejectionReason: (c.verification && c.verification.rejectionReason) || '' }
+  : { id: '', name: 'Unknown company', initials: '?', color: '#777777', verified: false, verificationStatus: 'unverified', about: '', rejectionReason: '' };
 
 const internshipOut = (i, extra = {}) => ({
   id: String(i._id),
@@ -19,6 +22,8 @@ const internshipOut = (i, extra = {}) => ({
   status: i.status,
   closed: i.status === 'closed' || i.deadline < todayStr(), // FR-25
   deleted: !!i.deleted,
+  hidden: !!(i.moderation && i.moderation.hidden),
+  moderationReason: (i.moderation && i.moderation.reason) || '',
   company: companyOut(i.company),
   ...extra
 });
